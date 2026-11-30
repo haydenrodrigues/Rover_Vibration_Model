@@ -221,7 +221,7 @@ The tightest gap is 4.1 mm, so the box reaches it at about 13° (50% share) or 4
 4. Clearance is nominal rigid geometry: no tolerance, thermal growth or deflection.
 5. The payload case crashes `meshClearance>candidatePairs` (vertcat, line ~227) at large motions.
 6. ζ 0.04 gives a lateral peak of about 12× near 6 Hz.
-7. The rover's slope requirement is unknown (needed to judge option C).
+7. Slopes. The operating slope is unknown, and it's needed to judge option C. The 7A PDS v2 does have REQ-ROV-10: static stability at 45°. At 45° the box sways about 13 mm at a 50/50 split, and even with corners only it sways about 4.9 mm (27 N over 5780 N/m). Both exceed the 4.1 mm gap, so **every option needs compliant stops** (found 30 Nov while writing `OptionC_PDS.md`).
 
 ---
 
@@ -469,3 +469,19 @@ The chat was compacted three times: 29 Nov 16:19 (by Hayden), 29 Nov 19:47 and 3
 
 **29. 30 Nov 17:32: "make sure the whole history of this chat specifically is captured"**
 - Added this section from both transcripts.
+
+**30. 30 Nov: "looks like this corner springs + 2 leaves idea could really be quite promising?"**
+- Answer: promising on pitch, but a compromise until two risks are cleared.
+  - Friction: PTFE locks horizontal motion below 0.035–0.07 g, which at low amplitude is the same failure as Fred's fixed leaves.
+  - Sway: a lowest mode of 3.7 Hz and limited slope tolerance, and a shear ratio of 0.5 would make it worse.
+- What would make it a real rival to option B: a rolling contact (about a tenth of the friction), a model run at shear ratio 0.5, the slope requirement, and a one-bow bench test. The 0.5 run was offered; no answer yet.
+
+**31. 30 Nov: posting the repo to GitHub**
+- Found that `~` is an empty git repo (no commits). It was left untouched; deleting it (`rm -rf ~/.git`) was suggested for Hayden to decide.
+- `Rover_Vibration_Model` got its own repo with a `.gitignore` (.DS_Store, *.backup), and its 82 files were pushed as the first commit.
+- **Public** at https://github.com/haydenrodrigues/Rover_Vibration_Model, because teammates have no GitHub accounts. A private repo can't be shared without accounts; the alternative is a ZIP on a shared drive.
+
+**32. 30 Nov: "write a short PDS for the latest iteration we have been floating"**
+- Wrote `studies/2026-11-28_raised_mount/OptionC_PDS.md` in the 7A PDS v2 table style: 15 requirements (C-1 … C-15), each tracing to a parent line, with predicted values and verification.
+- New finding: REQ-ROV-10 (45° stability) means the box sways past the 4.1 mm gap in every option, so stops are needed (risk 7).
+- Requirements currently failing or open: C-4 friction (fails with PTFE), C-5/C-6 sway, C-7 Mars lift-off, C-12 sealing, C-15 payload.
