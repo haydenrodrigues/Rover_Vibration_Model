@@ -1,0 +1,131 @@
+=== checkEngineV2 fork_stops  30-Nov-2026 19:21:19 ===
+[19:21:19] loading geometry
+[19:21:19] design point: gravity cases, time response, clearance
+[19:24:14] done: PASS
+computeDesign took 175 s
+
+===== 7A isolator design =====
+Geometry: LIVE Fusion "7A Integration 01 - FORK raised mounts (crossbar limit)" v2, exported 2026-11-29T16:17:00 (52 moving parts)
+  rigidly joined to the box: 7B Thermal Package - split carrier
+Moving mass 3.9105 kg; CG [x y z] (mm): 1.68 -0.79 65.58
+Density: default 2700 kg/m^3, gasket 1100, UPPER_SEATS_PINS 7850
+Inertia about CG (kg m^2):
+    0.0070   -0.0004    0.0012
+   -0.0004    0.0252   -0.0000
+    0.0012   -0.0000    0.0304
+
+PROVISIONAL: Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.
+PROVISIONAL: Every excitation is applied to all axes. Assign axes once the measured spectra are available.
+PROVISIONAL: Travel budget 10.0 mm is a placeholder.
+PROVISIONAL: Gasket and seat/pin densities are placeholders; confirm with the BOM.
+PROVISIONAL: Stops: modes and frequency-domain T use the stops engaged at equilibrium; the time response integrates them exactly.
+PROVISIONAL: Sensor point is the default lid location; add a construction point named SENSOR in Fusion to drive it from CAD.
+
+-- Excitation spec -> natural-frequency ceilings (zeta = 0.04) --
+  f_exc (Hz)  T target  axis    r = f/fn   ceiling fn (Hz)
+     10.00      1.00    all     1.414         7.07
+     14.00      0.30    all     2.092         6.69  <- binds
+     25.00      1.00    all     1.414        17.68
+Governing design fn per axis (x 0.80 margin) [x y z rx ry rz] (Hz): 5.35   5.35   5.35   5.35   5.35   5.35
+Seed: k_tot = m(2 pi 5.35)^2 = 4425.9 N/m -> 1106.5 N/m per mount
+
+-- Stiffness (given, forward analysis) --
+ Mount  axialK (N/m)  shearK (N/m)  axialC (N s/m)  shearC (N s/m)  preload (N)  zero-force pin (mm)
+  1        1568.4        1883.8          3.13            3.43        11.87          32.57
+  2        1568.4        1883.8          3.13            3.43        11.80          32.53
+  3        1568.4        1883.8          3.13            3.43        11.60          32.39
+  4        1568.4        1883.8          3.13            3.43        11.56          32.37
+
+-- Earth (g = 9.81) --
+CG change from CAD datum [x y z] (mm): -0.04 -0.01 -0.00
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      5.94      5.35        4.22          0.02   FAIL
+  2      6.12      5.35        4.46          0.11   FAIL
+  3      6.27      5.35        4.19         99.84   FAIL
+  4      7.58      5.35        5.75          0.02   FAIL
+  5      9.92      5.35        7.74          0.00   FAIL
+  6     10.46      5.35        7.28          0.02   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.628  0.538  0.665  0.679   0.679 (all)    1.00  PASS
+  14.0  0.236  0.213  0.251  0.253   0.253 (all)    0.30  PASS
+  25.0  0.067  0.062  0.070  0.070   0.070 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.941  6.048  6.763
+  14.0  0.326  1.231  1.023
+  25.0  0.086  0.220  0.201
+Stop "side +y": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "side -y": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "end +x": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "end -x": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1        11.87            7.57 /  2.86 /  2.91
+  2        11.78            7.51 /  1.65 /  1.67
+  3        11.62            7.41 /  1.31 /  1.29
+  4        11.56            7.37 /  1.36 /  1.37
+Clearance (posed CAD meshes) static / minimum: 4.96 / 2.10 mm at t = 4.09 s, limiting Doubler_ZP_L #37 at [109.1 70.5 43.0] mm, closing along [0.44 0.36 -0.82].
+  (old norm screen, for reference: 4.92 / 0.90 mm.) Max relative rotation 0.82 deg.
+Clearance allowance 0.71 mm (fabrication + deflection + thermal) taken off: effective minimum 1.39 mm vs 1.00 required.
+Static slopes (chassis tilted; box sways on its mounts and stops):
+  roll  pitch  sway x/y/z (mm)        rot (deg)  gap (mm)  stop forces (N)  verdict
+    10      0    0.00  -1.18   0.08      0.18      3.85    [0 0 0 0]        PASS
+     0     10    1.15  -0.00   0.09      0.01      3.89    [0 0 0 0]        PASS
+    20      0   -0.00  -2.31   0.33      0.38      2.70    [0 0 0 0]        PASS
+     0     20    2.26  -0.00   0.34      0.03      2.79    [0 0 0 0]        PASS
+    45      0   -0.00  -3.43   1.69      0.95      1.53    [0 7.5 0 0]      PASS
+     0     45    3.31  -0.00   1.71      0.13      1.78    [0 0 7.5 0]      PASS
+  (gate: seated, gap minus allowance positive and >= 0.00 mm, no contact lift-off)
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | slope PASS |
+
+-- Mars (g = 3.71) --
+CG change from CAD datum [x y z] (mm): -0.04 -0.01 +3.67
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      6.10      5.35        3.99          0.01   FAIL
+  2      6.29      5.35        4.12          0.01   FAIL
+  3      6.67      5.35        4.21         99.96   FAIL
+  4      8.32      5.35        5.58          0.01   FAIL
+  5     10.63      5.35        7.19          0.00   FAIL
+  6     11.23      5.35        7.28          0.01   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.709  0.648  0.815  0.841   0.841 (all)    1.00  PASS
+  14.0  0.245  0.226  0.293  0.300   0.300 (all)    0.30  PASS
+  25.0  0.069  0.065  0.080  0.080   0.080 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  1.116  3.767  6.164
+  14.0  0.364  1.624  1.363
+  25.0  0.092  0.249  0.234
+Stop "side +y": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "side -y": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "end +x": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+Stop "end -x": gap 3.00 mm, k 30000 N/m; static penetration 0.00 mm, static force 0.00 N, peak force 0.00 N
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         6.94            4.43 /  3.40 /  3.47
+  2         6.90            4.40 /  1.86 /  1.88
+  3         6.82            4.35 /  1.65 /  1.62
+  4         6.80            4.34 /  1.74 /  1.65
+Clearance (posed CAD meshes) static / minimum: 4.97 / 3.32 mm at t = 3.99 s, limiting Bead_Wedge_L #35 at [-130.0 -73.0 72.2] mm, closing along [-0.00 -1.00 -0.02].
+  (old norm screen, for reference: 1.27 / -3.40 mm.) Max relative rotation 0.98 deg.
+Clearance allowance 0.71 mm (fabrication + deflection + thermal) taken off: effective minimum 2.61 mm vs 1.00 required.
+Static slopes (chassis tilted; box sways on its mounts and stops):
+  roll  pitch  sway x/y/z (mm)        rot (deg)  gap (mm)  stop forces (N)  verdict
+    10      0   -0.00  -0.42   0.03      0.09      4.62    [0 0 0 0]        PASS
+     0     10    0.41  -0.00   0.03      0.02      4.63    [0 0 0 0]        PASS
+    20      0   -0.00  -0.82   0.12      0.17      4.22    [0 0 0 0]        PASS
+     0     20    0.81  -0.00   0.12      0.03      4.24    [0 0 0 0]        PASS
+    45      0   -0.00  -1.67   0.59      0.37      3.35    [0 0 0 0]        PASS
+     0     45    1.65  -0.00   0.59      0.07      3.41    [0 0 0 0]        PASS
+  (gate: seated, gap minus allowance positive and >= 0.00 mm, no contact lift-off)
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | slope PASS |
+
+-- Feasibility window --
+Not computed (forward mode or findWindow = false).
+
+-- Spring requirements (stiffness above) --
+Peak static compression 7.57 mm; dynamic compression 3.40 mm; rebound 3.47 mm.
+Min loaded coil = solid + 4.40 mm; min free coil = solid + 11.42 mm (1.0 mm reserve).
+
+===== VERDICT: PASS =====
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | slope PASS |

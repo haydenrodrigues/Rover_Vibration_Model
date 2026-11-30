@@ -1,0 +1,7 @@
+Travel cap: skipped at 20.0 mm, before checking triangle pairs.
+Earth static slopes without stops
+roll 45 pitch 0 | shift [-0.00 -4.67 1.59] mm | gap 0.30 mm | pass 1
+roll 0 pitch 45 | shift [4.57 -0.00 1.63] mm | gap 0.52 mm | pass 1
+Mars static slopes without stops
+roll 45 pitch 0 | shift [-0.00 -1.67 0.59] mm | gap 3.35 mm | pass 1
+roll 0 pitch 45 | shift [1.65 -0.00 0.59] mm | gap 3.41 mm | pass 1

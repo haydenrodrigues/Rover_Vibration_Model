@@ -1,0 +1,128 @@
+=== checkEngineV2 fork_payload  30-Nov-2026 19:17:01 ===
+[19:17:01] loading geometry
+[19:18:47] zeta 0.04 (1/4): kA 3068.3, gap 1.05 mm, gates 1, kA min 2626.2 (106 s)
+[19:20:12] zeta 0.08 (2/4): kA 2974.7, gap 1.66 mm, gates 1, kA min 2262.8 (85 s)
+[19:21:34] zeta 0.13 (3/4): kA 2782.1, gap 1.70 mm, gates 1, kA min 2235.2 (82 s)
+[19:23:41] zeta 0.20 (4/4): kA 2264.6, gap 1.28 mm, gates 1, kA min 2134.1 (127 s)
+[19:23:41] solving stiffness at zeta 0.08
+[19:23:48] design point: gravity cases, time response, clearance
+[19:24:20] feasibility window
+[19:25:18] done: PASS
+computeDesign took 496 s
+
+===== 7A isolator design =====
+Geometry: LIVE Fusion "7A Integration 01 - FORK raised mounts (crossbar limit)" v2, exported 2026-11-29T16:17:00 (52 moving parts)
+  rigidly joined to the box: 7B Thermal Package - split carrier
+Moving mass 5.9105 kg; CG [x y z] (mm): 1.11 -0.86 91.54
+Density: default 2700 kg/m^3, gasket 1100, UPPER_SEATS_PINS 7850
+Inertia about CG (kg m^2):
+    0.0199   -0.0004    0.0013
+   -0.0004    0.0503   -0.0000
+    0.0013   -0.0000    0.0481
+
+PROVISIONAL: Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.
+PROVISIONAL: Every excitation is applied to all axes. Assign axes once the measured spectra are available.
+PROVISIONAL: Travel budget 10.0 mm is a placeholder.
+PROVISIONAL: Gasket and seat/pin densities are placeholders; confirm with the BOM.
+PROVISIONAL: Sensor point is the default lid location; add a construction point named SENSOR in Fusion to drive it from CAD.
+
+-- Excitation spec -> natural-frequency ceilings (zeta = 0.08) --
+  f_exc (Hz)  T target  axis    r = f/fn   ceiling fn (Hz)
+     10.00      1.00    all     1.414         7.07
+     14.00      0.30    all     2.122         6.60  <- binds
+     25.00      1.00    all     1.414        17.68
+Governing design fn per axis (x 0.80 margin) [x y z rx ry rz] (Hz): 5.28   5.28   5.28   5.28   5.28   5.28
+Seed: k_tot = m(2 pi 5.28)^2 = 6498.9 N/m -> 1624.7 N/m per mount
+
+-- Damping ratio (SOLVED, a design output) --
+  zeta   ceiling (Hz)  axialK max  shear/axial  worst gap (mm)  max stroke (mm)  axialK min  gates
+  0.04       6.69       3068.3      0.543          1.05           2.18          2626.2    PASS
+  0.08       6.60       2974.7      0.543          1.66           1.50          2262.8    PASS  <- chosen
+  0.13       6.39       2782.1      0.543          1.70           1.10          2235.2    PASS
+  0.20       5.99       2264.6      0.707          1.28           0.97          2134.1    PASS
+Chosen zeta = 0.08: widest stiffness window.
+Damper per mount: axial c = 10.61 N s/m, shear c = 7.81 N s/m (reference: 9A spring + PE foam measured zeta 0.213).
+
+-- Stiffness (SOLVED, the design output) --
+Criterion: transmissibility. Shear/axial ratio 0.543 chosen to maximise the lowest mode.
+ Mount  axialK (N/m)  shearK (N/m)  axialC (N s/m)  shearC (N s/m)  preload (N)  zero-force pin (mm)
+  1        2974.7        1613.9         10.61            7.81        11.88          28.99
+  2        2974.7        1613.9         10.61            7.81        11.81          28.97
+  3        2974.7        1613.9         10.61            7.81        11.59          28.89
+  4        2974.7        1613.9         10.61            7.81        11.55          28.88
+
+-- Earth (g = 9.81) --
+CG change from CAD datum [x y z] (mm): -0.06 -0.01 -2.19
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.28      5.28        6.17          0.00   PASS
+  2      4.59      5.28       11.93          0.04   PASS
+  3      4.84      5.28       14.37          0.01   PASS
+  4      5.99      5.28        8.21         99.89   FAIL
+  5      6.43      5.28       17.43          0.00   FAIL
+  6      8.12      5.28       12.08          0.05   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.364  0.296  0.568  0.580   0.580 (all)    1.00  PASS
+  14.0  0.157  0.145  0.238  0.240   0.240 (all)    0.30  PASS
+  25.0  0.055  0.054  0.073  0.074   0.074 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.201  1.987  0.748
+  14.0  0.095  0.598  0.328
+  25.0  0.030  0.158  0.119
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1        17.12            5.75 /  1.14 /  1.16
+  2        17.01            5.72 /  0.91 /  0.91
+  3        16.86            5.67 /  0.67 /  0.69
+  4        16.79            5.64 /  0.78 /  0.78
+Clearance (posed CAD meshes) static / minimum: 2.77 / 1.66 mm at t = 3.80 s, limiting Thermal control valve #6 at [100.6 71.0 38.6] mm, closing along [0.00 0.00 -1.00].
+  (old norm screen, for reference: 2.74 / 1.21 mm.) Max relative rotation 0.38 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Mars (g = 3.71) --
+CG change from CAD datum [x y z] (mm): -0.03 -0.01 +1.67
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.55      5.28        5.84          0.00   PASS
+  2      5.18      5.28        8.77          0.00   PASS
+  3      6.25      5.28       11.47          0.05   FAIL
+  4      6.60      5.28        8.20         99.93   FAIL
+  5      7.74      5.28       14.30          0.00   FAIL
+  6      9.28      5.28       12.52          0.02   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.383  0.400  0.777  0.779   0.779 (all)    1.00  PASS
+  14.0  0.173  0.178  0.300  0.300   0.300 (all)    0.30  PASS
+  25.0  0.058  0.060  0.088  0.088   0.088 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.270  3.457  1.396
+  14.0  0.123  0.831  0.483
+  25.0  0.038  0.194  0.144
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         7.66            2.57 /  1.50 /  1.48
+  2         7.61            2.56 /  1.10 /  1.10
+  3         7.55            2.54 /  0.89 /  0.86
+  4         7.53            2.53 /  0.77 /  0.78
+Clearance (posed CAD meshes) static / minimum: 4.97 / 4.24 mm at t = 8.26 s, limiting Chamfer_Plate_ZN_L #25 at [-147.5 -73.0 70.0] mm, closing along [0.00 -1.00 -0.00].
+  (old norm screen, for reference: 3.30 / 1.24 mm.) Max relative rotation 0.49 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Feasibility window --
+axialK 2262.8 .. 2974.7 N/m (shearK 1227.7 .. 1613.9) at ratio 0.543
+Highest mode 8.07 .. 9.28 Hz; bounce mode 4.98 .. 5.99 Hz. Soft end set by travel / clearance / seating.
+Isolation ceiling 6.60 Hz (design 5.28 Hz with margin).
+
+-- Spring requirements (stiffness above) --
+Peak static compression 5.75 mm; dynamic compression 1.50 mm; rebound 1.48 mm.
+Min loaded coil = solid + 2.50 mm; min free coil = solid + 7.89 mm (1.0 mm reserve).
+
+===== VERDICT: PASS =====
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Verification with corrected mesh roundoff handling --
+Each candidate was rerun with both final gravity cases at full pose sampling.
+Verified zeta 0.04 | kA 3068.35 | kS 1664.71 | window [2626.2023 3068.3464] | score 0.15559999 | min gaps [1.0493 3.8649] mm | pass 1
+Verified zeta 0.08 | kA 2974.74 | kS 1613.92 | window [2224.2115 2974.7429] | score 0.29075512 | min gaps [1.6576 4.2371] mm | pass 1
+Verified zeta 0.13 | kA 2782.08 | kS 1509.40 | window [2233.5814 2782.0823] | score 0.21959338 | min gaps [1.6984 4.2820] mm | pass 1
+Verified zeta 0.20 | kA 2264.60 | kS 1601.31 | window [2088.3335 2264.5962] | score 0.08103008 | min gaps [1.2803 4.3270] mm | pass 1
+Verified choice: zeta 0.08, axialK window 2224.2 .. 2974.7 N/m. These rerun window values supersede the earlier values above.

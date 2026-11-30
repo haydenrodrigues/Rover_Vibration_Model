@@ -1,0 +1,110 @@
+
+===== 7A isolator design =====
+Geometry: LIVE Fusion "7A Integration 01 - FORK Option B (inboard pockets)" v1, exported 2026-11-30T18:53:04 (48 moving parts)
+  rigidly joined to the box: 7B Thermal Package - split carrier
+Moving mass 3.9455 kg; CG [x y z] (mm): 1.78 -0.79 65.47
+Density: default 2700 kg/m^3, gasket 1100, UPPER_SEATS_PINS 7850
+Inertia about CG (kg m^2):
+    0.0071   -0.0004    0.0012
+   -0.0004    0.0256   -0.0000
+    0.0012   -0.0000    0.0309
+
+PROVISIONAL: Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.
+PROVISIONAL: Every excitation is applied to all axes. Assign axes once the measured spectra are available.
+PROVISIONAL: Travel budget 10.0 mm is a placeholder.
+PROVISIONAL: Gasket and seat/pin densities are placeholders; confirm with the BOM.
+PROVISIONAL: Geometry was exported from unsaved Fusion edits.
+PROVISIONAL: Sensor point is the default lid location; add a construction point named SENSOR in Fusion to drive it from CAD.
+
+-- Excitation spec -> natural-frequency ceilings (zeta = 0.04) --
+  f_exc (Hz)  T target  axis    r = f/fn   ceiling fn (Hz)
+     10.00      1.00    all     1.414         7.07
+     14.00      0.30    all     2.092         6.69  <- binds
+     25.00      1.00    all     1.414        17.68
+Governing design fn per axis (x 0.80 margin) [x y z rx ry rz] (Hz): 5.35   5.35   5.35   5.35   5.35   5.35
+Seed: k_tot = m(2 pi 5.35)^2 = 4465.5 N/m -> 1116.4 N/m per mount
+
+-- Stiffness (given, forward analysis) --
+ Mount  axialK (N/m)  shearK (N/m)  axialC (N s/m)  shearC (N s/m)  preload (N)  zero-force pin (mm)
+  1        1568.4        1883.8          3.15            3.45        12.02          32.67
+  2        1568.4        1883.8          3.15            3.45        11.99          32.65
+  3        1568.4        1883.8          3.15            3.45        11.63          32.42
+  4        1568.4        1883.8          3.15            3.45        11.60          32.40
+
+-- Earth (g = 9.81) --
+CG change from CAD datum [x y z] (mm): +0.00 -0.00 -0.00
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      5.98      5.35        4.21          0.12   FAIL
+  2      5.98      5.35        4.41          0.03   FAIL
+  3      6.24      5.35        4.20         99.70   FAIL
+  4      7.23      5.35        5.77          0.05   FAIL
+  5      8.28      5.35        6.11          0.02   FAIL
+  6      8.39      5.35        5.76          0.07   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.547  0.526  0.629  0.639   0.639 (all)    1.00  PASS
+  14.0  0.225  0.220  0.249  0.251   0.251 (all)    0.30  PASS
+  25.0  0.064  0.063  0.070  0.070   0.070 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.834  2.072  2.126
+  14.0  0.297  0.527  0.543
+  25.0  0.080  0.126  0.130
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1        12.04            7.68 /  2.58 /  2.63
+  2        11.97            7.63 /  1.93 /  1.91
+  3        11.65            7.43 /  1.86 /  1.88
+  4        11.58            7.39 /  1.51 /  1.51
+Clearance (posed CAD meshes) static / minimum: 2.75 / 0.92 mm at t = 4.09 s, limiting Doubler_ZP_L #33 at [113.7 58.5 47.3] mm, closing along [-0.00 0.57 -0.82].
+  (old norm screen, for reference: 2.65 / -0.83 mm.) Max relative rotation 0.90 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance FAIL | rotation PASS | travel PASS |
+
+-- Mars (g = 3.71) --
+CG change from CAD datum [x y z] (mm): -0.01 -0.01 +3.71
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      5.85      5.35        3.85          0.01   FAIL
+  2      6.44      5.35        4.26          0.20   FAIL
+  3      6.64      5.35        4.21         99.71   FAIL
+  4      7.91      5.35        5.42          0.02   FAIL
+  5      8.60      5.35        5.82          0.01   FAIL
+  6      8.94      5.35        5.70          0.06   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.692  0.473  0.773  0.797   0.797 (all)    1.00  PASS
+  14.0  0.269  0.207  0.291  0.294   0.294 (all)    0.30  PASS
+  25.0  0.074  0.059  0.079  0.079   0.079 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  1.027  3.208  2.554
+  14.0  0.320  0.640  0.581
+  25.0  0.083  0.144  0.135
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         7.05            4.49 /  2.95 /  2.96
+  2         7.02            4.48 /  2.29 /  2.40
+  3         6.83            4.35 /  2.16 /  2.20
+  4         6.80            4.34 /  1.64 /  1.58
+Clearance (posed CAD meshes) static / minimum: 3.54 / 2.09 mm at t = 4.08 s, limiting BMS module #3 at [-119.8 61.5 38.6] mm, closing along [0.69 0.00 -0.73].
+  (old norm screen, for reference: -1.05 / -4.70 mm.) Max relative rotation 0.96 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Feasibility window --
+Not computed (forward mode or findWindow = false).
+
+-- Spring requirements (stiffness above) --
+Peak static compression 7.68 mm; dynamic compression 2.95 mm; rebound 2.96 mm.
+Min loaded coil = solid + 3.95 mm; min free coil = solid + 11.26 mm (1.0 mm reserve).
+
+===== VERDICT: FAIL =====
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance FAIL | rotation PASS | travel PASS |
+Earth rotation T (roll, pitch)
+10 Hz 0.8343 2.0718
+11 Hz 0.5942 1.2617
+12 Hz 0.4536 0.8827
+14 Hz 0.2969 0.5268
+25 Hz 0.0798 0.1257
+Mars rotation T (roll, pitch)
+10 Hz 1.0269 3.2082
+11 Hz 0.6829 1.7193
+12 Hz 0.5042 1.1330
+14 Hz 0.3200 0.6404
+25 Hz 0.0833 0.1437

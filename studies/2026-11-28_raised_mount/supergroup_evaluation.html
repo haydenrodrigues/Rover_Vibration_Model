@@ -1,10 +1,11 @@
+<meta charset="utf-8">
 <title>7A Isolator &amp; Corner Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* Layout: single reading column with a verdict panel up top, data tables and one to-scale chart; engineering review sheet. */
+/* Single reading column with a verdict panel and comparison tables. */
 :root {
   --bg: #f5f7f8;
   --surface: #ffffff;
@@ -98,21 +99,18 @@ code { font-family: var(--mono); font-size: .86em; }
 <header>
   <div class="eyebrow">Subsystem 7A · Isolated enclosure · Design review</div>
   <h1>7A Isolator &amp; Corner Review</h1>
-  <p class="lede">An evaluation of the raised-mount isolator fork of Integration 01, with a focus on the chopped corners: do they give a real advantage over a square-cornered box that keeps its full internal volume? Short answer: neither option is free. Both give up space to fit the springs, and the choice that matters is where the mounts go.</p>
-  <div class="meta"><span>30 Nov 2026</span><span>CAD: 7A Integration 01 – FORK raised mounts (v3 + bracket trim)</span><span>Model: Rover_Vibration_Model, transmissibility criterion</span></div>
+  <p class="lede">The raised-mount fork meets the 14 Hz translational target. Moving the springs inboard reduces front-to-back rocking, and the built layouts bring different clearance and fit constraints.</p>
+  <div class="meta"><span>30 Nov 2026</span><span>CAD: raised-mount fork v4 and exported Options B and C</span><span>Model: Rover_Vibration_Model, transmissibility criterion</span></div>
 </header>
 
 <div class="verdict">
   <h2>Verdict</h2>
   <ol>
-    <li><strong>The chamfers themselves give no vibration advantage.</strong> The benefit people credit to them comes from the 35° spring lean, and a lean works just as well in a square-cornered box.</li>
-    <li><strong>There is nothing especially harmful about the chamfers either.</strong> Any isolated box has to give up some volume, height or clearance to fit soft springs and leave room to move. The chamfers are one way of paying that cost; pockets, a raised box or brackets are others.</li>
-    <li><strong>The problem is where the chamfers put the mounts: at the corners (±135 mm), the worst place for pitch rocking.</strong> Pitch transmissibility at 14 Hz is 1.03 on Earth and 1.35 on Mars, so the box amplifies pitch input.</li>
-    <li><strong>Square corners don't get back all the lost volume.</strong> The springs still need corner pockets, so square corners recover about 25 cm³ (1.6%) and 35 cm² of floor (9%), not the full 65 cm³.</li>
-    <li><strong>Recommendation:</strong> if pitch rocking has to be fixed, use square corners, mounts moved inboard to about ±100 mm in shallow inclined pockets, the 35° lean kept, and 1.0 mm wire springs. This is not yet built or run through the model. If the supergroup prefers the chamfers, they remain a valid design, provided it accepts pitch amplification near 14 Hz and checks it against the payload's sensitivity.</li>
-    <li><strong>Keeping the chamfers and adding inboard springs (option C)</strong> only works if those springs take over most of the stiffness. The only space is an 11 mm tunnel, so they would have to be sliding leaf springs. That fixes pitch, but it makes the box loose sideways and fore-aft and relies on a friction contact. It is a compromise worth bench-testing only if the chamfers must stay. See <a href="#leaf-option">option C</a>.</li>
+    <li><strong>A. Chamfered fork.</strong> At 14 Hz, front-to-back rocking is amplified 1.23× on Earth and 1.62× on Mars.</li>
+    <li><strong>B. Square corners and inboard coils.</strong> At 14 Hz, pitch drops to 0.54 / 0.65. Mars still amplifies pitch at 12 Hz (1.13×). The +Z pockets clash with the 7B valve and evaporator, and the built enclosure has 25.4 cm³ less sealed volume.</li>
+    <li><strong>C. Chamfers and two inboard bows.</strong> The updated spring model gives 0.65 / 0.74 at 14 Hz and 1.13 / 1.35 at 12 Hz. The bow ends foul the crossbar at full drop, and contact friction can pass more vibration through at small amplitudes. See <a href="#leaf-option">the bow study</a>.</li>
   </ol>
-  <p class="note"><strong>Scope:</strong> all results are for the 7A enclosure and 7B package only (3.91 kg), without the 7C payload. The 2 kg payload case has not been evaluated yet; see "Not checked yet".</p>
+  <p class="note">A, B and C compare the 7A enclosure and 7B package. The separate 2 kg 7C result appears in <a href="#payload">the payload check</a>. Paired results are Earth / Mars.</p>
 </div>
 
 <section>
@@ -121,7 +119,7 @@ code { font-family: var(--mono); font-size: .86em; }
   <ul class="plain">
     <li>The rest of the base unit (chassis plates, crossbeams, 9C tracks, drive) stands on the ground through the tracks. The model treats the chassis as a rigid base that drives the bottom of the springs.</li>
     <li>No structural load passes through the box. The crossbeams tie the side plates together underneath it, so the chassis does not depend on the enclosure.</li>
-    <li>The 7C payload is the exception. When it is fitted to the lid it adds up to 2 kg to the mounts, which gives about 13 mm of sag on Earth.</li>
+    <li>The 7C payload is the exception. When it is fitted to the lid it adds up to 2 kg to the mounts, which adds 3.55 mm of Earth sag at the original fork spring settings.</li>
     <li>Cables and thermal lines crossing from the chassis to the box form a second, parallel load path. The model does not include it.</li>
   </ul>
   <p class="note">Fusion currently reports 4.67 kg for the box because several 7A parts still use the default steel material. The model uses aluminium, giving 3.91 kg.</p>
@@ -161,8 +159,7 @@ code { font-family: var(--mono); font-size: .86em; }
       <tr><td>Off the ends</td><td>The 349.6 mm length leaves 0.4 mm to spare.</td></tr>
     </tbody>
   </table></div>
-  <p>So a square-cornered box needs a pocket at each mount, estimated at about 10 cm³ and 8 cm² of floor each. Net gain over the chamfers: <strong>about 25 cm³ (1.6%) and 35 cm² of floor (9%)</strong>. That floor area is low down, where 7B sits, so it is useful, but it is modest.</p>
-  <p class="note">The pocket volumes are estimates. They have not been modelled in CAD.</p>
+  <p>Each built Option B pocket occupies 19.4 cm³ including walls. Sealed volume is <strong>1280.4 cm³ for B and 1305.8 cm³ for the chamfered fork</strong>. End-bay floor area is about 78 cm² for B and 81 cm² for the fork.</p>
 
   <h3>Where the vibration benefit really comes from</h3>
   <div class="tbl"><table>
@@ -181,51 +178,15 @@ code { font-family: var(--mono); font-size: .86em; }
     </tbody>
   </table></div>
 
-  <figure>
-    <div class="chart">
-      <svg viewBox="0 0 640 270" role="img" aria-label="Pitch transmissibility at 14 Hz against mount position. At ±135 mm: Earth 1.03, Mars 1.35. At ±100 mm: Earth 0.38, Mars 0.45. At ±80 mm: Earth 0.20, Mars 0.23.">
-        <!-- y scale: 0 at y=220, 1.5 at y=20 => 133.33 px per unit -->
-        <g stroke="var(--line)" stroke-width="1">
-          <line x1="70" y1="220" x2="620" y2="220"/>
-          <line x1="70" y1="153.3" x2="620" y2="153.3" stroke-dasharray="2 4"/>
-          <line x1="70" y1="86.7" x2="620" y2="86.7" stroke-dasharray="2 4"/>
-          <line x1="70" y1="20" x2="620" y2="20" stroke-dasharray="2 4"/>
-        </g>
-        <text x="60" y="224" text-anchor="end">0</text>
-        <text x="60" y="157.3" text-anchor="end">0.5</text>
-        <text x="60" y="90.7" text-anchor="end">1.0</text>
-        <text x="60" y="24" text-anchor="end">1.5</text>
-        <!-- T = 1 amplification line -->
-        <line x1="70" y1="86.7" x2="620" y2="86.7" stroke="var(--bad)" stroke-width="1.5"/>
-        <text x="618" y="80" text-anchor="end" fill="var(--bad)">T = 1, amplifies above</text>
-        <!-- groups centred at 160, 345, 530; bar width 50 -->
-        <g>
-          <rect x="108" y="82.7" width="50" height="137.3" fill="var(--accent)"/>
-          <rect x="162" y="40" width="50" height="180" fill="var(--warn)"/>
-          <text class="lbl" x="133" y="76" text-anchor="middle">1.03</text>
-          <text class="lbl" x="187" y="34" text-anchor="middle">1.35</text>
-          <text class="lbl" x="160" y="242" text-anchor="middle">±135 mm (corners, current)</text>
-        </g>
-        <g>
-          <rect x="293" y="169.3" width="50" height="50.7" fill="var(--accent)"/>
-          <rect x="347" y="160" width="50" height="60" fill="var(--warn)"/>
-          <text class="lbl" x="318" y="163" text-anchor="middle">0.38</text>
-          <text class="lbl" x="372" y="154" text-anchor="middle">0.45</text>
-          <text class="lbl" x="345" y="242" text-anchor="middle">±100 mm</text>
-        </g>
-        <g>
-          <rect x="478" y="193.3" width="50" height="26.7" fill="var(--accent)"/>
-          <rect x="532" y="189.3" width="50" height="30.7" fill="var(--warn)"/>
-          <text class="lbl" x="503" y="187" text-anchor="middle">0.20</text>
-          <text class="lbl" x="557" y="183" text-anchor="middle">0.23</text>
-          <text class="lbl" x="530" y="242" text-anchor="middle">±80 mm</text>
-        </g>
-        <text x="345" y="264" text-anchor="middle">Fore-aft mount position</text>
-      </svg>
-    </div>
-    <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>Earth</span><span><span class="sw" style="background:var(--warn)"></span>Mars</span></div>
-    <figcaption>Pitch transmissibility at 14 Hz against fore-aft mount position, from the rocking study. Moving the mounts inboard is the only change found that fixes pitch, and every other check still passes at ±100 and ±80 mm.</figcaption>
-  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Analysed layout</th><th class="num">Pitch T at 10 Hz</th><th class="num">Pitch T at 12 Hz</th><th class="num">Pitch T at 14 Hz</th><th class="num">Nominal minimum gap</th></tr></thead>
+    <tbody>
+      <tr><td>A. Raised-mount fork</td><td class="num">6.05 / 3.77</td><td class="num">2.79 / 4.45</td><td class="num">1.23 / 1.62</td><td class="num">2.10 / 3.32 mm</td></tr>
+      <tr><td>B. Inboard pockets, staged result</td><td class="num">2.00 / 2.92</td><td class="num">0.89 / 1.13</td><td class="num">0.54 / 0.65</td><td class="num">1.48 / 2.42 mm</td></tr>
+      <tr><td>C. Bows with shared preload, spring model</td><td class="num">2.94 / 4.03</td><td class="num">1.13 / 1.35</td><td class="num">0.65 / 0.74</td><td class="num">2.94 / 4.01 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Earth / Mars. Pitch T above 1 means the box nods more than the chassis does. These are the design points of each layout. The original Integration 01 v8 layout sweep used a different geometry and damping and gave 1.03 / 1.35 for its corner baseline.</p>
 
   <h3>Costs and benefits of the corner layout</h3>
   <ul class="plain">
@@ -242,7 +203,7 @@ code { font-family: var(--mono); font-size: .86em; }
       <tr>
         <td>Space for four soft springs, each about 22 mm across, inside an envelope with 5 mm below the crossbar, 8–9 mm to the tracks and 0.4 mm spare in length</td>
         <td>About 65 cm³ cut from the corners, with the springs fully outside the seal</td>
-        <td>Pockets cost about 40 cm³ of the same low-level space. Raising the box costs height and clearance, as the fork showed (pins 11.1 mm higher, Earth gap 4.17 → 2.10 mm). Brackets cost mass and protrude below the crossbar.</td>
+        <td>The four Option B pockets occupy about 78 cm³ including walls. Raising the box costs height and clearance, as the fork showed (pins 11.1 mm higher, Earth gap 4.17 → 2.10 mm). Brackets cost mass and protrude below the crossbar.</td>
       </tr>
       <tr>
         <td>Room for the box to move: about 8 mm of drop plus a 1 mm minimum gap</td>
@@ -252,7 +213,7 @@ code { font-family: var(--mono); font-size: .86em; }
       <tr>
         <td>Mount spacing: wide spacing resists static tilt, close spacing stops pitch rocking</td>
         <td>Widest spacing (±135 mm): least tilt, worst pitch</td>
-        <td>Inboard (±80–100 mm): fixes pitch, slightly more tilt (0.63° against 0.61°), springs sit nearer 7B</td>
+        <td>Inboard: reduces pitch at 14 Hz and brings the spring pockets closer to 7B</td>
       </tr>
       <tr>
         <td>A spring lean for shear and roll isolation</td>
@@ -266,24 +227,18 @@ code { font-family: var(--mono); font-size: .86em; }
       </tr>
     </tbody>
   </table></div>
-  <p>The volume saved by switching to square corners is small, because the springs still need somewhere to go, so volume is not a strong reason to drop the chamfers. Going without isolation keeps all the volume, but then the box takes the chassis vibration directly: off-the-shelf rubber mounts are 5–50× too stiff to meet the 0.30 target. The decision that matters is mount position. If the supergroup keeps the chamfers, it should accept and plan for pitch amplification at about 14 Hz. If it wants pitch fixed, the mounts have to move inboard, and then the chamfers no longer have a job to do.</p>
-
-  <div class="callout">
-    <strong>Proposed alternative to test against the chamfers</strong>
-    <p>This is the other side of the same tradeoff, not a fix for a flawed design. It is worth building only if the supergroup decides pitch rocking has to go.</p>
-    <ul class="plain">
-      <li>Square corners, mounts at about ±100 mm in shallow inclined pockets on the lower side edges.</li>
-      <li>Keep the 35° lean, which is what earns the translation and roll benefit.</li>
-      <li>Lower seats on short brackets at the existing side-plate tabs. The chassis-side pins land at about ±111 mm, 17 mm clear of the crossbeams at |x| ≤ 94 mm.</li>
-    </ul>
-    <p>This fixes pitch, removes the long brackets, takes the crossbar limit off the table, and returns some floor area to 7B.</p>
+  <div class="callout" id="pocket-option">
+    <strong>Option B fit and clearance</strong>
+    <p>Option B mounts sit at ±107.5 mm at a 35° lean, with lower brackets at the crossbar end faces. At the fork’s spring settings, Earth clearance dips to 0.92 mm. The staged solution at ζ = 0.06 raises it to 1.48 mm nominal. With the example 0.71 mm allowance from the stop study, 0.77 mm would remain on Earth against a 1 mm requirement.</p>
+    <p>The +Z spring pockets overlap the thermal control valve by 5.84 cm³ and the evaporator by 4.64 cm³. The −Z pockets clear 7B. The supergroup needs to agree which +Z components or pocket geometry can change.</p>
+    <p>A frequency-only screen kept the +Z chamfered mounts and moved the −Z pair inboard. With retuned springs at ζ = 0.06, 14 Hz pitch was 0.70–0.71 on Earth and 0.89–0.90 on Mars. At 12 Hz on Mars it was still 1.71–1.74. The range uses the mass properties of the two built layouts. A combined CAD shell and its clearance are still to be checked.</p>
   </div>
 </section>
 
 <section id="leaf-option">
   <h2>Option C: keep the chamfers and add inboard leaf springs</h2>
   <p>The idea: keep the chamfered corners and their leaning springs, and add compact springs closer to the centre to stop the pitch rocking, without taking space from 7B. This section tests that idea in the model and against the space actually available in the fork CAD.</p>
-  <p class="note">All figures in this section are for the raised-mount fork at its own design point (damping 0.04). At that point, corner-only pitch transmissibility at 14 Hz is <span class="mono">1.23</span> on Earth and <span class="mono">1.62</span> on Mars. The pitch chart above is from the rocking study on the original Integration 01 at damping 0.08 (1.03 / 1.35), which is why its numbers are lower.</p>
+  <p class="note">The early coil and bow sizing studies below used the raised-mount fork at damping 0.04. The updated Option C results use the exported bow layout and share preload between the bows and corner springs.</p>
 
   <h3>Adding springs on top of the corners makes rocking worse</h3>
   <p>Pitch rocking at 14 Hz is amplified because the pitch mode sits too close to 14 Hz. Every spring added in parallel raises the stiffness, and so the frequency, of every mode, including pitch. The fix is to <em>move</em> stiffness inboard, not add it.</p>
@@ -299,15 +254,15 @@ code { font-family: var(--mono); font-size: .86em; }
   </table></div>
   <p>So the corner springs would have to be re-specified at 30–50% of their current rate, with the inboard springs carrying the rest of the weight. They would no longer be "additional": they would become the main support.</p>
 
-  <h3>The only inboard space is 11 mm high</h3>
+  <h3>The tunnel has 11 mm over the shoulders and 15 mm at the bow crest</h3>
   <p>The crossbars pass through tunnels in the box floor at about ±80 mm fore-aft, the stations that fix pitch. Measured in the fork CAD:</p>
   <div class="tbl"><table>
     <thead><tr><th>Dimension (Fusion, at rest)</th><th class="num">Value</th></tr></thead>
     <tbody>
       <tr><td>Crossbar top</td><td class="num">43.3 mm</td></tr>
       <tr><td>Tunnel roof underside (same along the whole crossbar)</td><td class="num">54.3 mm</td></tr>
-      <tr><td>Vertical gap at rest</td><td class="num">11.0 mm</td></tr>
-      <tr><td>Vertical gap at full 8 mm drop</td><td class="num">3.0 mm</td></tr>
+      <tr><td>Vertical gap at rest, shoulders / crest</td><td class="num">11.0 / 15.0 mm</td></tr>
+      <tr><td>Vertical gap at full 8 mm drop, shoulders / crest</td><td class="num">3.0 / 7.0 mm</td></tr>
       <tr><td>Tunnel roof thickness</td><td class="num">1.6 mm</td></tr>
       <tr><td>7B carrier plates above the tunnel roof</td><td class="num">2.6 mm</td></tr>
       <tr><td>Tunnel wall to crossbar, fore and aft</td><td class="num">5.0 mm</td></tr>
@@ -354,39 +309,36 @@ code { font-family: var(--mono); font-size: .86em; }
   </table></div>
   <p class="note">Simply supported strip, centre load, small-deflection theory: k = 4Ebt³/L³ and σ = 6Eδt/L², with E = 200 GPa. A 13.7 mm deflection on a 140 mm span is beyond the small-deflection range, so treat these as first estimates. Hardened spring steel (UTS about 1500 MPa) covers the 589 MPa peak.</p>
 
-  <h3>What the model says about the bow</h3>
+  <h3>Early bow sensitivity study</h3>
   <p>A bow that slides on the crossbar pushes only vertically: it adds no sideways or fore-aft stiffness. I modelled it that way (two vertical-only springs at ±80 mm on the centreline), keeping the total vertical stiffness the same.</p>
   <div class="tbl"><table>
     <thead><tr><th>Corner share of stiffness</th><th class="num">Pitch T at 14 Hz<br>Earth / Mars</th><th class="num">Worst translation T at 14 Hz</th><th class="num">Lowest mode</th><th class="num">Fore-aft stiffness</th><th class="num">Sway per 10° slope (Earth)</th></tr></thead>
     <tbody>
       <tr><td>100% (fork today)</td><td class="num">1.23 / 1.62</td><td class="num">0.25 / 0.30</td><td class="num">5.9 Hz</td><td class="num">5780 N/m</td><td class="num">1.2 mm</td></tr>
-      <tr><td>50%, two bows</td><td class="num">0.57 / 0.67</td><td class="num">0.26 / 0.28</td><td class="num">3.7 Hz</td><td class="num">2134 N/m</td><td class="num">3.1 mm</td></tr>
+      <tr><td>50%, two bows, earlier model</td><td class="num">0.57 / 0.67</td><td class="num">0.26 / 0.28</td><td class="num">3.7 Hz</td><td class="num">2134 N/m</td><td class="num">3.1 mm</td></tr>
       <tr><td>30%, two bows</td><td class="num">0.41 / 0.47</td><td class="num">0.26 / 0.28</td><td class="num">1.5 Hz</td><td class="num">677 N/m</td><td class="num">9.8 mm</td></tr>
     </tbody>
   </table></div>
-  <p>The bows fix pitch as well as inboard coils would, but the corner springs are now the only thing holding the box horizontally. Softening them makes the whole box loose, which shows up as very low sideways and fore-aft modes.</p>
+  <p>Adding leaves without softening the corners increased pitch T at 14 Hz to 1.91–2.31 on Earth and 2.39–2.86 on Mars in the earlier sweep. The updated 50/50 spring model gives 0.65 / 0.74 at 14 Hz. Its first Earth modes are 4.26 and 4.44 Hz.</p>
 
   <h3>Problems with the leaf concept</h3>
   <div class="tbl"><table>
     <thead><tr><th>Issue</th><th>Detail</th><th>Severity</th></tr></thead>
     <tbody>
       <tr><td>Sway on slopes</td><td>The tightest gap is 4.1 mm fore-aft at the rear of the shell. With a 30% corner share the box reaches it on about a 4° slope (Earth). With a 50% share, about 13°. The rover's slope requirement decides whether 50% is enough.</td><td><span class="pill bad">Could rule it out</span></td></tr>
-      <tr><td>Friction at the sliding contact</td><td>With PTFE on steel (μ 0.05–0.10), the bows stick until the box accelerates sideways by more than about 0.035–0.07 g on Earth and 0.013–0.026 g on Mars. Below that, they grip the crossbar and horizontal isolation is lost. Above it, the contact slips in jerks (stick-slip). The linear model can't represent either.</td><td><span class="pill bad">Could rule it out</span></td></tr>
+      <tr><td>Friction at the sliding contact</td><td>With PTFE on steel (μ 0.05–0.10), the bows stick until the box accelerates sideways by more than about 0.035–0.07 g on Earth and 0.013–0.026 g on Mars. Below that, they grip the crossbar and horizontal isolation is lost. Above it, the contact slips in jerks (stick-slip). In the nonlinear Mars fore-aft dwell at 14 Hz, T was 1.10 at 0.2 m/s² and 0.14 at 5 m/s².</td><td><span class="pill bad">Could rule it out</span></td></tr>
       <tr><td>Fixed ends instead of sliding</td><td>A leaf fixed at both ends is very stiff in its own plane. The earlier leaf study showed that locks the box (T ≈ 1).</td><td><span class="pill bad">Not an alternative</span></td></tr>
-      <tr><td>Losing contact</td><td>The bow lifts off if the box rises more than 5.7 mm (Earth) or 2.2 mm (Mars) relative to the crossbar, then hits again on return. Mars has little margin.</td><td><span class="pill warn">Needs checking</span></td></tr>
-      <tr><td>Height at full drop</td><td>3 mm remain for the flattened bow, pad and clips, with a 1 mm minimum gap. That leaves about 2 mm of hardware height.</td><td><span class="pill warn">Tight</span></td></tr>
+      <tr><td>Losing contact</td><td>Both bows stayed seated in the standard chirp. The minimum Mars contact forces were 2.96 N and 2.73 N. A separate, stronger drive demonstrated lift-off.</td><td><span class="pill warn">Needs checking</span></td></tr>
+      <tr><td>Height at full drop</td><td>At full drop the 140 mm bow enters the crossbar shoulder by 0.13 mm, which fails the 1 mm clearance requirement.</td><td><span class="pill warn">Tight</span></td></tr>
       <tr><td>Load sharing</td><td>The box now rests on six supports. A 0.5 mm height error shifts about 0.8–1.2 N between bows and corners (9% of a bow's load), so the bows need shimming at assembly.</td><td><span class="pill warn">Manageable</span></td></tr>
       <tr><td>Sealing</td><td>The clips mount on the tunnel roof, which is part of the sealed shell. They need bonded or welded studs, not through-holes.</td><td><span class="pill warn">Manageable</span></td></tr>
       <tr><td>Corner springs</td><td>The corner springs must be re-specified at 30–50% of their rate. The 35° chamfer angle can stay.</td><td><span class="pill warn">Rework</span></td></tr>
     </tbody>
   </table></div>
-  <p><strong>In its favour:</strong> it keeps the chamfers and their look, takes nothing from 7B, uses cheap parts (a laser-cut, formed strip and two clips per crossbar, about 40–60 g in total), and in the linear model fixes pitch as well as moving the springs inboard does.</p>
-
   <div class="callout">
-    <strong>Verdict on option C</strong>
-    <p>It is the only way found to keep the chamfers and still fix pitch without touching 7B, but it works only as a compromise. A 50 / 50 split takes pitch from amplified (1.23 / 1.62) to filtered (0.57 / 0.67). The cost is a looser box that uses most of the 4.1 mm fore-aft gap on a 10° slope, and a sliding contact whose friction the model can't capture. It is worth pursuing only if keeping the chamfers is a firm requirement. The next step would then be a bench test of one bow on a crossbar offcut, measuring stiffness, friction and stick-slip under shaking, before any further CAD.</p>
+    <strong>Option C fit and bench check</strong>
+    <p>The option keeps the existing corner layout and uses the crossbar tunnels. The assembled design still needs a bow that clears the shoulders at full drop. A bench check would measure stiffness and sliding friction. The Option C slope and payload cases remain open.</p>
   </div>
-  <p class="note">Not checked for option C: the CAD-mesh clearance check, the rover's slope requirement, nonlinear friction and lift-off in a time simulation, large-deflection behaviour of the bow, and the 7C payload. Model script: <code>runHybrid.m</code> (inboard coils). The two-bow cases were run with the same engine and vertical-only springs.</p>
 </section>
 
 <section>
@@ -415,8 +367,8 @@ code { font-family: var(--mono); font-size: .86em; }
     <tbody>
       <tr><td>Isolation concept (coil spring + damper)</td><td><span class="pill good">Sound</span></td><td>Off-the-shelf rubber mounts are 5–50× too stiff.</td></tr>
       <tr><td>Translational isolation</td><td><span class="pill good">Passes</span></td><td>Mars sits exactly on the 0.30 limit at 14 Hz.</td></tr>
-      <tr><td>Pitch rocking</td><td><span class="pill bad">Fails</span></td><td>T &gt; 1 at 14 Hz with corner mounts. Fixed by moving the mounts inboard, not yet adopted.</td></tr>
-      <tr><td>Crossbar protrusion (≤ 5 mm)</td><td><span class="pill good">Met</span></td><td>Brackets trimmed to 4.5 mm below the crossbar; the box at full 8 mm drop reaches 3.72 mm. Trim is in the fork and not yet saved.</td></tr>
+      <tr><td>Pitch rocking</td><td><span class="pill bad">Fails</span></td><td>Options B and C reduce 14 Hz pitch. Both still amplify pitch on Mars at 12 Hz.</td></tr>
+      <tr><td>Crossbar protrusion (≤ 5 mm)</td><td><span class="pill good">Met</span></td><td>Brackets trimmed to 4.5 mm below the crossbar; the box at full 8 mm drop reaches 3.72 mm. The trim was saved in raised-mount fork v4.</td></tr>
       <tr><td>Clearance</td><td><span class="pill good">Passes</span></td><td>2.1–4.2 mm depending on damping.</td></tr>
       <tr><td>Spring hardware</td><td><span class="pill bad">Wrong rate</span></td><td>The CAD coil (1.5 mm wire, about 2 active coils) gives about 8.2 N/mm against the 1.49 N/mm needed. 1.0 mm wire with 2 active coils gives 1.46 N/mm, at about 900 MPa shear stress at full drop (allowable about 1000 MPa).</td></tr>
       <tr><td>Damper</td><td><span class="pill bad">Not designed</span></td><td>The model needs ζ 0.04–0.08.</td></tr>
@@ -430,20 +382,25 @@ code { font-family: var(--mono); font-size: .86em; }
       <p>Mass about 0.13–0.15 kg in realistic materials (0.35 kg if all steel). Cost about £40–60 for a prototype, £200–450 outsourced.</p>
     </div>
     <div class="card">
-      <h3>Not checked yet</h3>
+      <h3>Checks still open</h3>
       <ul class="plain">
-        <li>Pocket geometry in CAD</li>
-        <li>±100 mm pocket against the crossbeam tunnels</li>
-        <li>The 2 kg 7C payload case. Every result here is without it, and runs with it crashed in the clearance check. A hand estimate gives about 13 mm of Earth sag, beyond the 8 mm travel, so the payload case could drive spring selection.</li>
-        <li>Time-domain clearance check</li>
-        <li>The 1.2 shear ratio that the Mars lean benefit relies on</li>
+        <li>Option B pocket fit with the 7B valve and evaporator.</li>
+        <li>Option C bow clearance at full drop and its 45° slope case.</li>
+        <li>7C payload envelope, mounting and centre of gravity.</li>
+        <li>Sideways stiffness of the real coil and clearance under measured chassis motion.</li>
       </ul>
     </div>
   </div>
 </section>
 
+<section id="payload">
+  <h2>Separate 2 kg payload check</h2>
+  <p>Adding the payload at the original fork stiffness and preload gives 3.55 mm of additional Earth sag and leaves 0.02 mm of minimum clearance. A dedicated spring and damper design at ζ = 0.08 gives 1.66 / 4.24 mm nominal clearance with 2975 N/m axial and 1614 N/m sideways stiffness per mount.</p>
+  <p class="note">The payload enters the model as mass and inertia. Its physical envelope and actual mounting location need a CAD fit check.</p>
+</section>
+
 <footer>
-  <span>Sources: <code>studies/2026-11-28_raised_mount/logs/</code> (forkiso_staged, v8_staged), <code>studies/2026-11-27_rocking/logs/</code> (layout, angle), and measurements taken in the Fusion fork.</span>
+  <span>Sources: <code>studies/2026-11-28_raised_mount/logs/</code> (forkiso_staged, v8_staged, optb_forward, optb_staged, asymmetric_screen), <code>studies/2026-11-27_rocking/logs/</code> (layout, angle), <code>studies/2026-11-30_engine_v2/logs/</code> (Option C, nonlinear stops and payload), and measurements from the Fusion forks.</span>
   <span>Vibration figures come from the Rover_Vibration_Model lumped-parameter model, not from test.</span>
 </footer>
 

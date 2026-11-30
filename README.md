@@ -46,7 +46,7 @@ IsolatorDesigner                      % GUI (App Designer)
   - minimum moving gap 4.17 / 4.14 mm;
   - static sag 7.97 mm on Earth;
   - all gates pass.
-- **With a 2 kg payload (mounts at ±80 mm):** all gates pass, but sag on Earth is about 13 mm. Check the coil's solid length or preload it.
+- **With a 2 kg payload (mounts at ±80 mm):** all gates pass, with about 13 mm of total static spring compression on Earth. Check the coil's solid length or preload it.
 
 ### Biggest risks and caveats
 
@@ -240,6 +240,25 @@ If you only remember one distinction, make it this: **the analytical model has b
 - **Clearance is measured on the posed CAD meshes** (`in.clearanceMethod = 'mesh'`, default since 26 Nov 2026). At every sampled pose, `meshClearance` returns the exact surface separation between the moving and fixed meshes. A box rising under Mars gravity next to a vertical wall therefore loses no fore-aft gap. The old screen took each part's 5 mm reference gap and subtracted the largest displacement in *any* direction. That gave a conservative lower bound, and it made the Earth↔Mars sag look like a clearance failure. `'screen'` still runs it, and the report prints it alongside the mesh result for comparison. `staticGapLowerBound` / `sampledGapLowerBound` keep their names for the GUI, but with `'mesh'` they hold the measured separations. New case fields: `gapTime`, `gapHistory`, `gapTimeOfMinimum`, `gapWitness` (closest triangles, points and closing direction), `screenStaticGap`, `screenSampledGap`. The check is exact on the tessellation at the sampled poses. It is unsigned (it reports zero at a surface crossing, not penetration depth) and rigid-body only: no deflection, thermal growth or tolerance stack. It matches the standalone C++ BVH study (`Rover_clearance_study`) to 0.0001 mm.
 - **Feasibility window**: soft end = lowest stiffness (same ratio) that still passes the time-domain gates, found by bisection. Stiff end = isolation limit.
 - Optimisation Toolbox is not needed (grid + bisection).
+
+### Engine v2 inputs
+
+The optional inputs below use SI units and the simulation frame (x fore-aft, y lateral, z up), with attachment positions specified at the CAD datum.
+
+| Input | What it controls |
+|---|---|
+| `preloadBasis` | With auto preload, `'all'` sets the preload for the box and its payload. `'box'` sets it for the empty box and lets the payload compress the springs in the equilibrium solve. |
+| `extraSprings` | Each row is `[x y z kx ky kz cx cy cz]`, optionally followed by the datum force `[f0x f0y f0z]`. With auto preload and no specified force, the springs share the datum load with the corner mounts. |
+| `stops` | Compliant bump stops. Give each stop `pos`, the closing direction `dir`, `gap`, stiffness `k`, and optional damping `c` and `name`. |
+| `contacts` | Sliding contacts. Give each contact `pos`, the force direction `normal`, normal stiffness `kn`, and optional `cn`, `preload` (newtons or `'auto'`), `mu`, `kt`, and `name`. The time response models lift-off and Dahl friction. `contactLinearization` selects `'slip'` or `'stick'` for modes and frequency-domain transmissibility. |
+| `slopes`, `slopeMinGap` | Static tilt cases as `[rollDeg pitchDeg]` rows and the required gap at tilt. The report gives equilibrium shifts, gap, seating and stop forces for each slope. |
+| `sineDwell` | Set `freqHz`, `accel` (m/s²), and `axes` (1–3) to measure the lid response at the drive frequency. `cycles` and `keepCycles` control the run and measurement lengths. |
+| `clearanceAllowance` | The clearance gate subtracts `fabrication + deflection + abs(alpha*deltaT*length)` from the nominal gap. |
+| `meshTravelCap`, `progressFcn` | If sampled travel exceeds the cap (15 mm by default), clearance uses the conservative screen bound. Set `progressFcn` to a callback such as `@(s) disp(s)` for progress during a long solve. |
+
+`cases.Trot` and `cases.TrotCurve` report roll, pitch and yaw transmissibility as the magnitude of the body rotation response to unit chassis rotation about each axis. The nonlinear time-domain response uses unilateral stops and contacts, while the frequency response uses their linearisation at equilibrium.
+
+For a local app configuration, put a function `function in = localInputs(in)` on the MATLAB path. Assign `in.geometryFile` to a CAD export folder and set any other overrides, such as `in.extraSprings`, in that function. The app calls `defaultInputs` at startup and on every run. Keep the local function on the path for any overrides the app needs when it runs.
 
 ## Geometry is live from Fusion (26 Nov 2026)
 

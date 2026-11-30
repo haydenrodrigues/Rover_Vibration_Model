@@ -1,5 +1,5 @@
 function design = computeDesign(in)
-% Design engine for the 7A enclosure isolators. No console output, no figures.
+% Design engine for the 7A enclosure isolators. No figures. Set progressFcn for updates.
 %   design = computeDesign(inputs)   inputs from defaultInputs (missing fields take defaults)
 %
 % Inverse mode (inputs.solveStiffness = true):
@@ -14,11 +14,22 @@ function design = computeDesign(in)
 %   zeta gives the widest stiffness window (or, if none has one, the largest
 %   travel/clearance margin).
 %
-% Front-ends: Rover_6DOF_STEP (console + figures). A GUI should call this too.
+% Extra load paths besides the four inclined mounts (all optional, see defaultInputs):
+%   extraSprings  linear springs/dampers, e.g. leaves or inboard coils
+%   stops         compliant bump-stops: one-sided, engage after a gap (piecewise linear)
+%   contacts      sliding contacts with preload, lift-off and Coulomb (Dahl) friction,
+%                 e.g. Option C bow crests on the crossbars
+%   slopes        static tilt cases (REQ-ROV-10); sway, stop loads, clearance at the tilt
+%   sineDwell     nonlinear sine-dwell transmissibility (amplitude dependent with friction)
+% Stops and contacts are nonlinear: the time-domain response integrates them exactly;
+% modes and the frequency-domain T use their linearisation at the loaded equilibrium.
+%
+% Front-ends: Rover_6DOF_STEP (console + figures) and IsolatorDesigner (GUI).
 
 if nargin < 1 || isempty(in), in = struct(); end
 defaults = defaultInputs;
 in = mergeStruct(defaults,in);
+say(in,'loading geometry');
 cad = loadGeometry(in);
 added = in.addedBodies;
 if isempty(added), added = zeros(0,7); end
@@ -29,14 +40,18 @@ in.addedBodies = added;
 
 %% Mass properties
 [mass,cg,Icg] = massProperties(cad,in.density,added);
+[boxMass,boxCG] = massProperties(cad,in.density,zeros(0,7));
 geo.mass = mass;
 geo.cg = cg;
 geo.Icg = Icg;
+geo.boxMass = boxMass;
+geo.boxCG = boxCG;
 geo.topLocal = cad.bodyPin - cg.';
 geo.basePins = cad.basePin;
 geo.referenceGaps = cad.bodyPin - cad.basePin;
 geo.sensor = cad.sensor(:);
 if ~isempty(in.sensor), geo.sensor = in.sensor(:); end
+geo.elements = parseElements(in);
 
 synthetic = isempty(in.chassisMotion);
 if synthetic
@@ -65,6 +80,7 @@ seed = seedStiffness(spec,mass);
 %% Steps 5-6: solve stiffness (or take it as given)
 search = [];
 if in.solveStiffness
+    say(in,sprintf('solving stiffness at zeta %.2f',in.damping.zeta));
     search = solveStiffness(geo,spec,in,seed);
     kA = search.axialK;
     kS = search.shearK;
@@ -73,11 +89,20 @@ else
     kS = in.mounts.shearK;
 end
 mounts = buildMounts(geo,kA,kS,in);
+say(in,'design point: gravity cases, time response, clearance');
 cases = runCases(geo,mounts,spec,in,motion,cad,1);
 
 window = [];
 if in.solveStiffness && in.findWindow
+    say(in,'feasibility window');
     window = feasibilityWindow(geo,spec,in,motion,cad,search,cases);
+end
+
+if ~isempty(in.sineDwell)
+    say(in,'sine dwell (nonlinear transmissibility)');
+    for j = 1:numel(cases)
+        cases(j).sineDwell = sineDwell(cases(j),geo,mounts,in);
+    end
 end
 
 %% Step 7: outputs
@@ -87,16 +112,19 @@ for k = 1:numel(gateNames)
 end
 
 design.inputs = in;
-design.provisional = [provisionalNotes(in,defaults,synthetic), geometryNotes(cad)];
+design.provisional = [provisionalNotes(in,defaults,synthetic,geo), geometryNotes(cad)];
 design.mass = mass;
 design.referenceCG = cg;
 design.referenceInertiaCG = Icg;
+design.boxMass = boxMass;
+design.boxCG = boxCG;
 design.spec = spec;
 design.seed = seed;
 design.mounts = mounts;
 design.stiffness = struct('axialK',mounts.axialK,'shearK',mounts.shearK, ...
     'ratio',mounts.shearK(1)/mounts.axialK(1),'axialC',mounts.axialC,'shearC',mounts.shearC, ...
     'zeroForcePinLength',mounts.zeroForcePinLength,'preloadForce',mounts.preloadForce);
+design.elements = mounts.el;
 design.search = search;
 design.dampingSearch = dampingSearch;
 design.damping = struct('zeta',in.damping.zeta,'solved',in.solveStiffness && in.solveDamping, ...
@@ -107,6 +135,7 @@ design.spring = springSummary(cases,in);
 design.gates = gates;
 design.pass = all(cell2mat(struct2cell(gates)));
 design.cad = cad;
+say(in,sprintf('done: %s',ternary(design.pass,'PASS','FAIL')));
 end
 
 %% ===================== geometry source =====================
@@ -120,6 +149,70 @@ if isfolder(src) && ~isfile(fullfile(src,'geometry.json'))
     src = in.snapshotFile;
 end
 cad = loadCadGeometry(src,in.includeAttached);
+end
+
+%% ===================== extra load paths =====================
+function el = parseElements(in)
+% Normalise extraSprings, stops and contacts into column-shaped arrays (SI, sim frame).
+el.nExtra = 0; el.nStop = 0; el.nContact = 0;
+X = in.extraSprings;
+if isempty(X), X = zeros(0,9); end
+assert(isnumeric(X) && any(size(X,2)==[9 12]) && all(isfinite(X(:))), ...
+    'extraSprings rows are [x y z kx ky kz cx cy cz] or [... f0x f0y f0z] (SI, sim frame).');
+assert(all(all(X(:,4:9) >= 0)),'extraSprings stiffness and damping must be nonnegative.');
+el.nExtra = size(X,1);
+el.extraPos = X(:,1:3);
+el.extraK = X(:,4:6);
+el.extraC = X(:,7:9);
+el.extraF0given = size(X,2) == 12;
+el.extraF0 = zeros(el.nExtra,3);
+if el.extraF0given, el.extraF0 = X(:,10:12); end
+
+S = in.stops;
+if isempty(S), S = struct('pos',{},'dir',{},'gap',{},'k',{},'c',{},'name',{}); end
+el.nStop = numel(S);
+el.stopPos = zeros(el.nStop,3); el.stopDir = zeros(el.nStop,3);
+el.stopGap = zeros(el.nStop,1); el.stopK = zeros(el.nStop,1); el.stopC = zeros(el.nStop,1);
+el.stopName = cell(el.nStop,1);
+for i = 1:el.nStop
+    s = S(i);
+    d = s.dir(:).'/norm(s.dir);
+    assert(s.k > 0 && s.gap >= 0,'Stop %d needs k > 0 and gap >= 0.',i);
+    el.stopPos(i,:) = s.pos(:).'; el.stopDir(i,:) = d; el.stopGap(i) = s.gap;
+    el.stopK(i) = s.k; el.stopC(i) = getfieldOr(s,'c',0);
+    el.stopName{i} = getfieldOr(s,'name',sprintf('stop %d',i));
+end
+
+Cn = in.contacts;
+if isempty(Cn), Cn = struct('pos',{},'normal',{},'kn',{},'cn',{},'preload',{},'mu',{},'kt',{},'name',{}); end
+el.nContact = numel(Cn);
+el.conPos = zeros(el.nContact,3); el.conN = zeros(el.nContact,3); el.conT = zeros(el.nContact,3,2);
+el.conKn = zeros(el.nContact,1); el.conCn = zeros(el.nContact,1); el.conMu = zeros(el.nContact,1);
+el.conKt = zeros(el.nContact,1); el.conAuto = false(el.nContact,1); el.conN0 = zeros(el.nContact,1);
+el.conName = cell(el.nContact,1);
+for i = 1:el.nContact
+    c = Cn(i);
+    n = c.normal(:)/norm(c.normal);
+    t1 = cross(n,[1;0;0]); if norm(t1) < 0.3, t1 = cross(n,[0;1;0]); end
+    t1 = t1/norm(t1); t2 = cross(n,t1);
+    el.conPos(i,:) = c.pos(:).'; el.conN(i,:) = n.'; el.conT(i,:,1) = t1.'; el.conT(i,:,2) = t2.';
+    el.conKn(i) = c.kn; el.conCn(i) = getfieldOr(c,'cn',0);
+    el.conMu(i) = getfieldOr(c,'mu',0); el.conKt(i) = getfieldOr(c,'kt',0);
+    p = getfieldOr(c,'preload','auto');
+    el.conAuto(i) = ischar(p) || isstring(p);
+    if ~el.conAuto(i), el.conN0(i) = p; end
+    el.conName{i} = getfieldOr(c,'name',sprintf('contact %d',i));
+    assert(c.kn > 0,'Contact %d needs kn > 0.',i);
+    assert(el.conMu(i) == 0 || el.conKt(i) > 0,'Contact %d has friction: give kt (presliding stiffness, N/m).',i);
+end
+assert(any(strcmpi(in.contactLinearization,{'slip','stick'})),'contactLinearization must be ''slip'' or ''stick''.');
+el.stick = strcmpi(in.contactLinearization,'stick');
+el.nonlinear = el.nStop > 0 || el.nContact > 0;
+end
+
+function v = getfieldOr(s,f,d)
+v = d;
+if isfield(s,f) && ~isempty(s.(f)), v = s.(f); end
 end
 
 %% ===================== design layer =====================
@@ -187,6 +280,7 @@ ds = struct('zetaGrid',z,'ceilingHz',nanRow,'axialKMax',nanRow,'shearKMax',nanRo
     'ratio',nanRow,'axialKMin',nanRow,'minGap',nanRow,'maxStroke',nanRow, ...
     'maxRotationDeg',nanRow,'margin',-inf(1,n),'gatesPass',false(1,n),'failed',{cell(1,n)});
 for i = 1:n
+    t0 = tic;
     trial = in;
     trial.damping.zeta = z(i);
     try
@@ -197,6 +291,7 @@ for i = 1:n
         c = runCases(geo,m,spec,trial,motion,cad,4);
     catch err
         ds.failed{i} = err.message;
+        say(in,sprintf('zeta %.2f (%d/%d): failed after %.0f s: %s',z(i),i,n,toc(t0),err.message));
         continue
     end
     ds.axialKMax(i) = s.axialK;
@@ -211,6 +306,8 @@ for i = 1:n
         w = feasibilityWindow(geo,spec,trial,motion,cad,s,c);
         ds.axialKMin(i) = w.axialK(1);
     end
+    say(in,sprintf('zeta %.2f (%d/%d): kA %.1f, gap %.2f mm, gates %d, kA min %.1f (%.0f s)', ...
+        z(i),i,n,s.axialK,1e3*ds.minGap(i),ds.gatesPass(i),ds.axialKMin(i),toc(t0)));
 end
 open = isfinite(ds.axialKMin);
 if any(open)
@@ -234,7 +331,7 @@ function mg = gateMargin(cases,in)
 mg = inf;
 for c = cases
     if ~(c.gates.stableModes && c.gates.seated), mg = -inf; return, end
-    mg = min([mg, c.sampledGapLowerBound - in.minGap, ...
+    mg = min([mg, c.sampledGapLowerBound - c.clearanceAllowance - in.minGap, ...
         in.travelBudget - max([c.compressionStroke; c.reboundStroke])]);
 end
 end
@@ -357,9 +454,10 @@ end
 function ok = softGatesPass(c)
 g = c.gates;
 ok = g.stableModes && g.seated && g.clearance && g.rotation && g.travel;
+if isfield(g,'contact'), ok = ok && g.contact; end
 end
 
-function notes = provisionalNotes(in,d,synthetic)
+function notes = provisionalNotes(in,d,synthetic,geo)
 notes = {};
 if synthetic
     notes{end+1} = 'Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.';
@@ -375,6 +473,17 @@ if isequal(in.travelBudget,d.travelBudget)
 end
 if isequal(in.density.groups,d.density.groups) || isequal(in.density.gasket,d.density.gasket)
     notes{end+1} = 'Gasket and seat/pin densities are placeholders; confirm with the BOM.';
+end
+if ~isempty(in.addedBodies) && strcmpi(in.preloadBasis,'all') && (ischar(in.preload) || isstring(in.preload))
+    notes{end+1} = ['Added bodies are included in the auto preload, so the springs are assumed re-set for them ' ...
+        '(no extra sag). Set preloadBasis = ''box'' for springs sized for the empty box.'];
+end
+if geo.elements.nContact > 0
+    notes{end+1} = sprintf(['Contacts: modes and frequency-domain T use the ''%s'' linearisation; the time response ' ...
+        'and the sine dwell integrate friction (Dahl model, no static/kinetic distinction) and lift-off.'],in.contactLinearization);
+end
+if geo.elements.nStop > 0
+    notes{end+1} = 'Stops: modes and frequency-domain T use the stops engaged at equilibrium; the time response integrates them exactly.';
 end
 end
 
@@ -427,8 +536,24 @@ assert(all(mounts.axialC >= 0 & mounts.shearC >= 0),'Damping must be nonnegative
 mounts.topLocal = geo.topLocal;
 mounts.basePins = geo.basePins;
 mounts.referenceGaps = geo.referenceGaps;
+mounts.cg0 = geo.cg(:);
+el = geo.elements;
 L0 = vecnorm(geo.referenceGaps,2,2);
-if ischar(in.preload) || isstring(in.preload)
+
+% Weight the preload must carry at the datum, as a force and a moment about the CG.
+switch lower(in.preloadBasis)
+    case 'all', W = geo.mass; cgW = geo.cg(:);
+    case 'box', W = geo.boxMass; cgW = geo.boxCG(:);
+    otherwise, error('preloadBasis must be ''all'' or ''box''.');
+end
+gDatum = in.preloadGravity;
+if isempty(gDatum), gDatum = in.gravity(1); end
+Fw = [0;0;W*gDatum];
+rhs = [Fw; cross(cgW - geo.cg(:),Fw)];
+
+auto = ischar(in.preload) || isstring(in.preload);
+needJoint = el.nExtra > 0 && ~el.extraF0given || any(el.conAuto);
+if auto && ~needJoint
     % Axial forces that hold the first gravity case at the CAD datum
     % (guides unloaded there). Least squares with moments scaled by 1/(0.1 m)
     % so the CG offset is balanced by a front/rear preload split.
@@ -436,17 +561,74 @@ if ischar(in.preload) || isstring(in.preload)
     for i = 1:4
         A(:,i) = pointJacobian(geo.topLocal(i,:).').'*(geo.referenceGaps(i,:).'/L0(i));
     end
-    W = diag([1 1 1 10 10 10]);
-    gDatum = in.preloadGravity;
-    if isempty(gDatum), gDatum = in.gravity(1); end
-    Fa = pinv(W*A)*(W*[0;0;geo.mass*gDatum;0;0;0]);
+    rhsLeft = rhs - elementDatumWrench(el,geo.cg(:),el.extraF0,el.conN0);
+    Wt = diag([1 1 1 10 10 10]);
+    Fa = pinv(Wt*A)*(Wt*rhsLeft);
     assert(all(Fa > 0),'Auto preload needs every mount in compression at the datum.');
     mounts.preloadForce = Fa;
     mounts.zeroForcePinLength = L0 + Fa./mounts.axialK;
+    extraF0 = el.extraF0; conN0 = el.conN0;
+elseif auto
+    % Mounts, extra springs and auto-preloaded contacts share the weight in
+    % proportion to their stiffness: minimum strain energy sum(F^2/k) subject to
+    % static balance at the datum (what a rigid box settling onto all of them does).
+    cols = zeros(6,0); kcol = zeros(0,1); who = zeros(0,3);
+    for i = 1:4
+        cols(:,end+1) = pointJacobian(geo.topLocal(i,:).').'*(geo.referenceGaps(i,:).'/L0(i)); %#ok<AGROW>
+        kcol(end+1,1) = mounts.axialK(i); who(end+1,:) = [1 i 0]; %#ok<AGROW>
+    end
+    if ~el.extraF0given
+        for j = 1:el.nExtra
+            for d = 1:3
+                if el.extraK(j,d) <= 0, continue, end
+                e = zeros(3,1); e(d) = 1;
+                cols(:,end+1) = pointJacobian(el.extraPos(j,:).' - geo.cg(:)).'*e; %#ok<AGROW>
+                kcol(end+1,1) = el.extraK(j,d); who(end+1,:) = [2 j d]; %#ok<AGROW>
+            end
+        end
+    end
+    for j = find(el.conAuto).'
+        cols(:,end+1) = pointJacobian(el.conPos(j,:).' - geo.cg(:)).'*el.conN(j,:).'; %#ok<AGROW>
+        kcol(end+1,1) = el.conKn(j); who(end+1,:) = [3 j 0]; %#ok<AGROW>
+    end
+    fixedF0 = el.extraF0; fixedN0 = el.conN0; fixedN0(el.conAuto) = 0;
+    if ~el.extraF0given, fixedF0 = zeros(el.nExtra,3); end
+    rhsLeft = rhs - elementDatumWrench(el,geo.cg(:),fixedF0,fixedN0);
+    Kc = diag(kcol);
+    F = Kc*cols.'*(pinv(cols*Kc*cols.')*rhsLeft);
+    Fa = F(who(:,1)==1);
+    assert(all(Fa > 0),'Auto preload needs every mount in compression at the datum.');
+    mounts.preloadForce = Fa;
+    mounts.zeroForcePinLength = L0 + Fa./mounts.axialK;
+    extraF0 = fixedF0; conN0 = fixedN0;
+    for r = find(who(:,1)==2).'
+        extraF0(who(r,2),who(r,3)) = F(r);
+    end
+    for r = find(who(:,1)==3).'
+        conN0(who(r,2)) = F(r);
+    end
+    assert(all(conN0 >= 0),'Auto preload pulls a contact into tension: it would lift off at the datum.');
 else
     pre = in.preload(:).*ones(4,1);
     mounts.preloadForce = mounts.axialK.*pre;
     mounts.zeroForcePinLength = L0 + pre;
+    extraF0 = el.extraF0;
+    conN0 = el.conN0;
+    assert(~any(el.conAuto),'Contacts with preload ''auto'' need the mounts'' preload = ''auto'' too.');
+end
+el.extraF0 = extraF0;
+el.conN0 = conN0;
+mounts.el = el;
+end
+
+function w = elementDatumWrench(el,cg,extraF0,conN0)
+% Wrench (about the CG) that preloaded extra springs and contacts exert at the datum.
+w = zeros(6,1);
+for j = 1:el.nExtra
+    w = w + pointJacobian(el.extraPos(j,:).' - cg).'*extraF0(j,:).';
+end
+for j = 1:el.nContact
+    w = w + pointJacobian(el.conPos(j,:).' - cg).'*(conN0(j)*el.conN(j,:).');
 end
 end
 
@@ -458,6 +640,9 @@ for j = 1:n
     c = analyseCase(geo,mounts,spec,in,j,stride > 0);
     if stride > 0
         c = timeResponse(c,geo,mounts,in,motion,cad,stride);
+        if ~isempty(in.slopes) && stride == 1      % final design only, not inside the searches
+            c = slopeCheck(c,geo,mounts,in,cad,j);
+        end
     end
     list{j} = c;
 end
@@ -468,12 +653,13 @@ function c = emptyCase()
 names = {'caseName','gravity','equilibrium','cg','rotation','M','K','C','Kb','Cb','G', ...
     'modeHz','modeShapes','modalDamping','verticalMassFraction','modalEnergy','bounceMode', ...
     'modeLimitHz','stableModes','seatedStatic','modesOK','checkHz','checkAxis','Ttarget', ...
-    'T','Taxis','Tworst','Tok','isolationOK','freqGrid','Tcurve','TcurveAxis', ...
+    'T','Taxis','Tworst','Trot','Tok','isolationOK','freqGrid','Tcurve','TcurveAxis','TrotCurve', ...
     'time','pose','baseMotion','pinLength','staticCompression','compressionStroke', ...
     'reboundStroke','peakCompressionFromFree','maxRelRotationDeg','staticGapLowerBound', ...
     'sampledGapLowerBound','limitingPart','limitingPartID','clearanceMethod','screenStaticGap', ...
     'screenSampledGap','gapTime','gapHistory','gapTimeOfMinimum','gapWitness','staticGapWitness', ...
-    'firstUnseatedTime','gates','pass'};
+    'clearanceAllowance','firstUnseatedTime','elementStatic','elementResponse','slope','sineDwell', ...
+    'gates','pass'};
 c = cell2struct(cell(numel(names),1),names,1);
 end
 
@@ -488,6 +674,7 @@ c.equilibrium = eq;
 c.cg = p;
 c.rotation = R;
 c.seatedStatic = all(eq.length < mounts.zeroForcePinLength);
+c.elementStatic = eq.el;
 K = (eq.K + eq.K.')/2;
 C = eq.C;
 M = blkdiag(geo.mass*eye(3), R*geo.Icg*R.');
@@ -534,8 +721,9 @@ c.Ttarget = spec.T;
 c.T = zeros(1,n);
 c.Taxis = zeros(n,3);
 c.Tworst = zeros(1,n);
+c.Trot = zeros(n,3);
 for i = 1:n
-    [c.T(i),c.Taxis(i,:),c.Tworst(i)] = responseAt(c,S,2*pi*spec.f(i),spec.axis(i));
+    [c.T(i),c.Taxis(i,:),c.Tworst(i),c.Trot(i,:)] = responseAt(c,S,2*pi*spec.f(i),spec.axis(i));
 end
 c.Tok = c.T <= spec.T;
 strict = spec.T >= 1;                           % PDS: T < 1, not <= 1
@@ -550,37 +738,54 @@ switch lower(in.isolationCriterion)
 end
 if withCurve
     c.freqGrid = in.freqGrid(:);
-    c.Tcurve = zeros(numel(c.freqGrid),1);
-    c.TcurveAxis = zeros(numel(c.freqGrid),3);
-    for i = 1:numel(c.freqGrid)
-        [~,c.TcurveAxis(i,:),c.Tcurve(i)] = responseAt(c,S,2*pi*c.freqGrid(i),0);
+    nf = numel(c.freqGrid);
+    c.Tcurve = zeros(nf,1);
+    c.TcurveAxis = zeros(nf,3);
+    c.TrotCurve = zeros(nf,3);
+    for i = 1:nf
+        [~,c.TcurveAxis(i,:),c.Tcurve(i),c.TrotCurve(i,:)] = responseAt(c,S,2*pi*c.freqGrid(i),0);
     end
 end
 end
 
-function [Tsel,Taxis,Tworst] = responseAt(c,S,w,axis)
+function [Tsel,Taxis,Tworst,Trot] = responseAt(c,S,w,axis)
 % Chassis acceleration -> sensor acceleration. Tworst is the largest singular
-% value over the three translational inputs.
+% value over the three translational inputs. Trot: body rotation per chassis
+% rotation about x (roll), y (pitch), z (yaw).
 Hq = (c.K - w^2*c.M + 1i*w*c.C)\(c.Kb + 1i*w*c.Cb);
 Hs = S*Hq(:,1:3);
 Taxis = vecnorm(Hs,2,1);
 Tworst = norm(Hs,2);
+Trot = vecnorm(Hq(4:6,4:6),2,1);
 if axis == 0
     Tsel = Tworst;
 elseif axis <= 3
     Tsel = Taxis(axis);
 else
-    Tsel = norm(Hq(4:6,axis));                  % body rotation per chassis rotation
+    Tsel = Trot(axis-3);
 end
 end
 
 function c = timeResponse(c,geo,mounts,in,motion,cad,stride)
 K = c.K; C = c.C; M = c.M; Kb = c.Kb; Cb = c.Cb; G = c.G; eq = c.equilibrium;
+el = mounts.el;
+c.clearanceAllowance = clearanceAllowance(in);
+if ~c.stableModes
+    c = skippedResponse(c,mounts,'skipped: unstable modes');
+    return
+end
 sampleStep = 1/(40*max([in.inputBandwidthHz, in.chirpHz, c.modeHz.']));
 time = linspace(0,in.duration,ceil(in.duration/sampleStep)+1);
-rhs = @(t,y) [y(7:12); M\(mountInput(motion(t),Kb,Cb) - C*y(7:12) - K*y(1:6))];
-[time,state] = ode45(rhs,time,zeros(12,1), ...
-    odeset('RelTol',1e-7,'AbsTol',1e-9,'MaxStep',4*sampleStep));
+opts = odeset('RelTol',1e-7,'AbsTol',1e-9,'MaxStep',4*sampleStep);
+if el.nonlinear
+    nl = nonlinearModel(c,eq,el,mounts);
+    y0 = [zeros(12,1); nl.z0];
+    [time,state] = ode45(@(t,y) nonlinearRhs(t,y,motion,nl),time,y0,opts);
+    c.elementResponse = elementHistory(time,state,motion,nl);
+else
+    rhs = @(t,y) [y(7:12); M\(mountInput(motion(t),Kb,Cb) - C*y(7:12) - K*y(1:6))];
+    [time,state] = ode45(rhs,time,zeros(12,1),opts);
+end
 baseMotion = zeros(numel(time),6);
 for k = 1:numel(time)
     mk = motion(time(k));
@@ -615,15 +820,26 @@ switch c.clearanceMethod
     case 'mesh'
         rows = (1:stride:numel(time)).';
         [T,tr] = posedTransforms(geo.cg,c.cg,c.rotation,pose,baseMotion,rows);
-        gap = meshClearance(cad,T,tr);
-        c.staticGapLowerBound = gap.static;
-        c.sampledGapLowerBound = gap.minimum;
-        c.limitingPart = gap.part;
-        c.gapTime = time(rows);
-        c.gapHistory = gap.history;
-        c.gapTimeOfMinimum = time(rows(gap.minIndex));
-        c.gapWitness = gap.witness;
-        c.staticGapWitness = gap.staticWitness;
+        gap = meshClearance(cad,T,tr,struct('maxTravel',in.meshTravelCap));
+        if gap.skipped
+            % The sampled motion is so large that the exact mesh check would take hours
+            % (its pair search grows with the travel). The screen bound is conservative,
+            % and a response this large fails travel anyway.
+            c.clearanceMethod = sprintf('screen (mesh skipped: travel %.1f mm > cap %.1f mm)', ...
+                1e3*gap.travel,1e3*in.meshTravelCap);
+            c.staticGapLowerBound = c.screenStaticGap;
+            c.sampledGapLowerBound = c.screenSampledGap;
+            c.limitingPart = screenPart;
+        else
+            c.staticGapLowerBound = gap.static;
+            c.sampledGapLowerBound = gap.minimum;
+            c.limitingPart = gap.part;
+            c.gapTime = time(rows);
+            c.gapHistory = gap.history;
+            c.gapTimeOfMinimum = time(rows(gap.minIndex));
+            c.gapWitness = gap.witness;
+            c.staticGapWitness = gap.staticWitness;
+        end
     case 'screen'
         c.staticGapLowerBound = c.screenStaticGap;
         c.sampledGapLowerBound = c.screenSampledGap;
@@ -637,10 +853,245 @@ c.gates = struct( ...
     'isolation',c.isolationOK, ...
     'stableModes',c.stableModes, ...
     'seated',seated, ...
-    'clearance',seated && c.sampledGapLowerBound >= in.minGap, ...
+    'clearance',seated && c.sampledGapLowerBound - c.clearanceAllowance >= in.minGap, ...
     'rotation',c.maxRelRotationDeg < in.maxRotationDeg, ...
     'travel',max([c.compressionStroke; c.reboundStroke]) <= in.travelBudget);
+if el.nContact > 0
+    c.gates.contact = all(c.elementStatic.conNormal > 0) && all(c.elementResponse.conMinNormal > 0);
+end
 c.pass = all(cell2mat(struct2cell(c.gates)));
+end
+
+function c = skippedResponse(c,mounts,why)
+% Unstable linearisation: integrating it only grows without bound (and used to
+% stall the mesh clearance). Fail the time-domain gates without integrating.
+c.time = 0; c.pose = zeros(1,6); c.baseMotion = zeros(1,6);
+c.pinLength = c.equilibrium.length.';
+c.staticCompression = mounts.zeroForcePinLength - c.equilibrium.length;
+c.compressionStroke = inf(4,1); c.reboundStroke = inf(4,1);
+c.peakCompressionFromFree = inf(4,1); c.maxRelRotationDeg = inf;
+c.firstUnseatedTime = 0;
+c.clearanceMethod = why;
+c.staticGapLowerBound = -inf; c.sampledGapLowerBound = -inf;
+c.screenStaticGap = -inf; c.screenSampledGap = -inf;
+c.limitingPart = 1; c.limitingPartID = 1;
+c.gates = struct('isolation',c.isolationOK,'stableModes',false,'seated',false, ...
+    'clearance',false,'rotation',false,'travel',false);
+if mounts.el.nContact > 0, c.gates.contact = false; end
+c.pass = false;
+end
+
+function a = clearanceAllowance(in)
+% Length taken off every measured gap before the clearance gate: fabrication and
+% assembly tolerance, structural deflection, and differential thermal growth.
+A = in.clearanceAllowance;
+a = A.fabrication + A.deflection + abs(A.alpha*A.deltaT*A.length);
+end
+
+%% ===================== nonlinear elements (stops, contacts) =====================
+function nl = nonlinearModel(c,eq,el,mounts)
+% Linear part = mounts + extra springs + geometric terms of every element
+% (all at the loaded equilibrium). Stops and contacts are added nonlinearly
+% about their equilibrium state, so the zero state is the equilibrium.
+nl.M = c.M; nl.G = c.G;
+nl.K = (eq.Klin + eq.Klin.')/2;
+nl.C = eq.Clin;
+Kg = c.Kb - c.K*c.G;                            % gravity tilt term
+nl.Kb = nl.K*c.G + Kg;
+nl.Cb = nl.C*c.G;
+nl.el = el;
+s = eq.el;
+nl.stopB = s.stopB; nl.stopU0 = s.stopU; nl.stopF0 = s.stopForce;
+nl.conB = s.conB; nl.conU0 = s.conU; nl.conN0eq = s.conNormal; nl.conFt0 = s.conTangential;
+nl.z0 = zeros(2*el.nContact,1);
+if el.stick
+    for j = 1:el.nContact
+        T = squeeze(el.conT(j,:,:));
+        nl.z0(2*j-1:2*j) = T.'*s.conU(:,j);
+    end
+end
+nl.Feq = zeros(6,1);
+for i = 1:el.nStop
+    nl.Feq = nl.Feq + s.stopB(:,:,i).'*(-s.stopForce(i)*el.stopDir(i,:).');
+end
+for j = 1:el.nContact
+    nl.Feq = nl.Feq + s.conB(:,:,j).'*(s.conNormal(j)*el.conN(j,:).' + s.conTangential(:,j));
+end
+end
+
+function dy = nonlinearRhs(t,y,motion,nl)
+m = motion(t);
+q = y(1:6); v = y(7:12);
+qr = q - nl.G*m(:,1);
+vr = v - nl.G*m(:,2);
+F = nl.Kb*m(:,1) + nl.Cb*m(:,2) - nl.C*v - nl.K*q - nl.Feq;
+[Fe,dz] = elementForces(qr,vr,y(13:end),nl);
+dy = [v; nl.M\(F + Fe); dz];
+end
+
+function [F,dz,info] = elementForces(qr,vr,z,nl)
+% Generalised force of the stops and contacts at relative pose qr / rate vr.
+el = nl.el;
+F = zeros(6,1);
+dz = zeros(2*el.nContact,1);
+info.stopForce = zeros(el.nStop,1);
+info.conNormal = zeros(el.nContact,1);
+info.conTangential = zeros(el.nContact,1);
+for i = 1:el.nStop
+    B = nl.stopB(:,:,i); e = el.stopDir(i,:).';
+    pen = e.'*(nl.stopU0(:,i) + B*qr) - el.stopGap(i);
+    if pen > 0
+        f = max(0,el.stopK(i)*pen + el.stopC(i)*(e.'*(B*vr)));
+        F = F + B.'*(-f*e);
+        info.stopForce(i) = f;
+    end
+end
+for j = 1:el.nContact
+    B = nl.conB(:,:,j); n = el.conN(j,:).'; T = squeeze(el.conT(j,:,:));
+    u = nl.conU0(:,j) + B*qr; ud = B*vr;
+    delta = n.'*u;                              % separation along the normal from the datum
+    N = el.conN0(j) - el.conKn(j)*delta;
+    if N > 0, N = max(0,N - el.conCn(j)*(n.'*ud)); end
+    zj = z(2*j-1:2*j);
+    if N > 0 && el.conMu(j) > 0
+        vt = T.'*ud;
+        zmax = el.conMu(j)*N/el.conKt(j);
+        dz(2*j-1:2*j) = vt - norm(vt)/zmax*zj;  % Dahl: presliding spring kt, saturates at mu N
+        Ft = -el.conKt(j)*(T*zj);
+    else
+        dz(2*j-1:2*j) = -zj/1e-3;               % unloaded: no friction memory
+        Ft = zeros(3,1);
+    end
+    F = F + B.'*(N*n + Ft);
+    info.conNormal(j) = N;
+    info.conTangential(j) = norm(Ft);
+end
+end
+
+function h = elementHistory(time,state,motion,nl)
+el = nl.el;
+nt = numel(time);
+h.stopForce = zeros(nt,el.nStop);
+h.conNormal = zeros(nt,el.nContact);
+h.conTangential = zeros(nt,el.nContact);
+for k = 1:nt
+    m = motion(time(k));
+    qr = state(k,1:6).' - nl.G*m(:,1);
+    vr = state(k,7:12).' - nl.G*m(:,2);
+    [~,~,info] = elementForces(qr,vr,state(k,13:end).',nl);
+    h.stopForce(k,:) = info.stopForce.';
+    h.conNormal(k,:) = info.conNormal.';
+    h.conTangential(k,:) = info.conTangential.';
+end
+h.stopMaxForce = max([h.stopForce; zeros(1,el.nStop)],[],1);
+h.conMinNormal = min([h.conNormal; inf(1,el.nContact)],[],1);
+h.conMaxTangential = max([h.conTangential; zeros(1,el.nContact)],[],1);
+liftOff = find(any(h.conNormal <= 0,2),1);
+h.firstLiftOffTime = NaN;
+if ~isempty(liftOff), h.firstLiftOffTime = time(liftOff); end
+end
+
+function out = sineDwell(c,geo,mounts,in)
+% Steady sinusoidal chassis acceleration of amplitude A along one axis; the lid
+% sensor acceleration at the drive frequency divided by A. With friction or
+% stops this depends on A, which the frequency-domain T cannot show.
+sd = in.sineDwell;
+f = sd.freqHz(:).'; A = sd.accel(:).'; ax = sd.axes(:).';
+out.freqHz = f; out.accel = A; out.axes = ax;
+out.T = nan(numel(f),numel(A),numel(ax));
+if ~c.stableModes, return, end
+el = mounts.el;
+eq = c.equilibrium;
+if el.nonlinear
+    nl = nonlinearModel(c,eq,el,mounts);
+else
+    nl = struct('M',c.M,'G',c.G,'K',c.K,'C',c.C,'Kb',c.Kb,'Cb',c.Cb,'el',el, ...
+        'Feq',zeros(6,1),'z0',zeros(0,1));
+end
+S = pointJacobian(c.rotation*(geo.sensor-geo.cg));
+cycles = getfieldOr(sd,'cycles',60); keep = getfieldOr(sd,'keepCycles',10);
+for a = 1:numel(ax)
+    for i = 1:numel(f)
+        w = 2*pi*f(i);
+        tEnd = cycles/f(i);
+        tRamp = 0.25*tEnd;
+        for k = 1:numel(A)
+            mot = @(t) dwellMotion(t,ax(a),A(k),w,tRamp);
+            ts = linspace(tEnd - keep/f(i),tEnd,40*keep+1);
+            opts = odeset('RelTol',1e-7,'AbsTol',1e-10,'MaxStep',1/(40*f(i)));
+            [~,y] = ode45(@(t,y) nonlinearRhs(t,y,mot,nl),[0 ts],[zeros(12,1); nl.z0],opts);
+            y = y(2:end,:);
+            acc = zeros(numel(ts),3);
+            for r = 1:numel(ts)
+                dy = nonlinearRhs(ts(r),y(r,:).',mot,nl);
+                acc(r,:) = (S*dy(7:12)).';
+            end
+            % Norm of the three fundamental amplitudes, matching Taxis.
+            use = 1:numel(ts)-1;
+            amp = 2*abs(exp(-1i*w*ts(use).').'*acc(use,:))/numel(use);
+            out.T(i,k,a) = norm(amp)/A(k);
+        end
+    end
+end
+end
+
+function m = dwellMotion(t,axis,A,w,tRamp)
+% Base translation along one axis with acceleration amplitude A, eased in over tRamp.
+s = min(1,t/tRamp); env = s^2*(3-2*s);
+denv = 0; if t < tRamp, denv = 6*s*(1-s)/tRamp; end
+x = -A/w^2*sin(w*t); xd = -A/w*cos(w*t);
+m = zeros(6,2);
+m(axis,1) = env*x;
+m(axis,2) = env*xd + denv*x;
+end
+
+%% ===================== slope (static tilt) =====================
+function c = slopeCheck(c,geo,mounts,in,cad,j)
+% Chassis tilted by [roll pitch] (deg): gravity in the chassis frame changes
+% direction, the box sways on its mounts until the stops (if any) take over.
+S = in.slopes;
+g = in.gravity(j);
+out = struct('rollDeg',{},'pitchDeg',{},'cgShift',{},'rotationDeg',{},'gap',{},'seated',{}, ...
+    'stopForce',{},'conNormal',{},'ok',{},'error',{});
+ok = true;
+for k = 1:size(S,1)
+    r = deg2rad(S(k,1)); p = deg2rad(S(k,2));
+    Rs = [1 0 0; 0 cos(r) -sin(r); 0 sin(r) cos(r)]*[cos(p) 0 sin(p); 0 1 0; -sin(p) 0 cos(p)];
+    fg = geo.mass*(Rs.'*[0;0;-g]);
+    o = struct('rollDeg',S(k,1),'pitchDeg',S(k,2),'cgShift',nan(3,1),'rotationDeg',NaN,'gap',NaN, ...
+        'seated',false,'stopForce',[],'conNormal',[],'ok',false,'error','');
+    try
+        [pk,Rk,eqk] = loadedEquilibrium(geo.cg,mounts,fg);
+        o.cgShift = pk - c.cg;
+        o.rotationDeg = rad2deg(norm(rotationVector(Rk*c.rotation.')));
+        o.seated = all(eqk.length < mounts.zeroForcePinLength);
+        o.stopForce = eqk.el.stopForce;
+        o.conNormal = eqk.el.conNormal;
+        T = Rk; t = pk - Rk*geo.cg;
+        if strcmpi(in.clearanceMethod,'mesh')
+            gp = meshClearance(cad,T,t);
+            o.gap = gp.static;
+        else
+            [o.gap,~,~] = clearanceScreen(cad,geo.cg,pk,Rk,zeros(1,6),zeros(1,6),1);
+        end
+        availableGap = o.gap - c.clearanceAllowance;
+        o.ok = o.seated && availableGap > 0 && availableGap >= in.slopeMinGap && ...
+            (isempty(o.conNormal) || all(o.conNormal > 0));
+    catch err
+        o.error = err.message;
+    end
+    ok = ok && o.ok;
+    out(end+1) = o; %#ok<AGROW>
+end
+c.slope = out;
+c.gates.slope = ok;
+c.pass = all(cell2mat(struct2cell(c.gates)));
+end
+
+function v = rotationVector(R)
+a = acos(max(-1,min(1,(trace(R)-1)/2)));
+if a < 1e-9, v = zeros(3,1); return, end
+v = a/(2*sin(a))*[R(3,2)-R(2,3); R(1,3)-R(3,1); R(2,1)-R(1,2)];
 end
 
 %% ===================== geometry and mechanics =====================
@@ -710,7 +1161,7 @@ end
 function [p,R,eq] = loadedEquilibrium(p,mounts,fg)
 R = eye(3);
 scale = [1; 1; 1; 10; 10; 10];                  % torque residual in force-like units
-for iter = 1:35
+for iter = 1:60
     eq = mountState(p,R,mounts,fg);
     residual = norm(scale.*eq.residual);
     if residual < 1e-7
@@ -720,7 +1171,7 @@ for iter = 1:35
         error('Cannot solve gravity equilibrium with singular mount stiffness. Check the restraints.');
     end
     dq = eq.K\eq.residual;
-    for factor = 2.^-(0:10)
+    for factor = 2.^-(0:12)
         trialP = p + factor*dq(1:3);
         trialR = rotationMatrix(factor*dq(4:6))*R;
         trial = mountState(trialP,trialR,mounts,fg);
@@ -780,6 +1231,77 @@ for i = 1:4
     s.lengthGradient(i,:) = n.'*B;
     s.axialRows(i,:) = sqrt(seated*m.axialK(i))*s.lengthGradient(i,:);
 end
+s.Klin = s.K; s.Clin = s.C;
+s.el = struct('extraForce',zeros(3,0),'stopU',zeros(3,0),'stopB',zeros(3,6,0),'stopForce',zeros(0,1), ...
+    'stopPen',zeros(0,1),'conU',zeros(3,0),'conB',zeros(3,6,0),'conNormal',zeros(0,1),'conTangential',zeros(3,0));
+if ~isfield(m,'el'), return, end
+el = m.el;
+cg0 = m.cg0;
+% Extra linear springs (leaves, inboard coils): force F0 at the datum, rate K.
+s.el.extraForce = zeros(3,el.nExtra);
+for j = 1:el.nExtra
+    r0 = el.extraPos(j,:).' - cg0;
+    r = R*r0;
+    u = p + r - cg0 - r0;
+    Kd = diag(el.extraK(j,:)); Cd = diag(el.extraC(j,:));
+    F = el.extraF0(j,:).' - Kd*u;
+    B = pointJacobian(r);
+    s.residual = s.residual + B.'*F;
+    s.K = s.K + B.'*Kd*B;
+    s.K(4:6,4:6) = s.K(4:6,4:6) + dot(r,F)*eye(3) - r*F.';
+    s.C = s.C + B.'*Cd*B;
+    s.el.extraForce(:,j) = F;
+end
+s.Klin = s.K; s.Clin = s.C;
+% Stops: one-sided springs that engage after their gap (no static damping).
+s.el.stopU = zeros(3,el.nStop); s.el.stopB = zeros(3,6,el.nStop);
+s.el.stopForce = zeros(el.nStop,1); s.el.stopPen = zeros(el.nStop,1);
+for i = 1:el.nStop
+    r0 = el.stopPos(i,:).' - cg0;
+    r = R*r0;
+    u = p + r - cg0 - r0;
+    e = el.stopDir(i,:).';
+    pen = e.'*u - el.stopGap(i);
+    f = el.stopK(i)*max(0,pen);
+    F = -f*e;
+    B = pointJacobian(r);
+    s.residual = s.residual + B.'*F;
+    kGeo = dot(r,F)*eye(3) - r*F.';
+    s.K(4:6,4:6) = s.K(4:6,4:6) + kGeo;
+    s.Klin(4:6,4:6) = s.Klin(4:6,4:6) + kGeo;
+    if pen > 0
+        s.K = s.K + el.stopK(i)*(B.'*(e*e.')*B);
+        s.C = s.C + el.stopC(i)*(B.'*(e*e.')*B);
+    end
+    s.el.stopU(:,i) = u; s.el.stopB(:,:,i) = B; s.el.stopForce(i) = f; s.el.stopPen(i) = pen;
+end
+% Contacts: unilateral normal spring with preload; tangential stick or slip.
+s.el.conU = zeros(3,el.nContact); s.el.conB = zeros(3,6,el.nContact);
+s.el.conNormal = zeros(el.nContact,1); s.el.conTangential = zeros(3,el.nContact);
+for j = 1:el.nContact
+    r0 = el.conPos(j,:).' - cg0;
+    r = R*r0;
+    u = p + r - cg0 - r0;
+    n = el.conN(j,:).';
+    N = max(0,el.conN0(j) - el.conKn(j)*(n.'*u));
+    Pt = eye(3) - n*n.';
+    Ft = zeros(3,1);
+    if el.stick && N > 0, Ft = -el.conKt(j)*Pt*u; end
+    F = N*n + Ft;
+    B = pointJacobian(r);
+    s.residual = s.residual + B.'*F;
+    kGeo = dot(r,F)*eye(3) - r*F.';
+    s.K(4:6,4:6) = s.K(4:6,4:6) + kGeo;
+    s.Klin(4:6,4:6) = s.Klin(4:6,4:6) + kGeo;
+    if N > 0
+        Kc = el.conKn(j)*(n*n.');
+        Cc = el.conCn(j)*(n*n.');
+        if el.stick, Kc = Kc + el.conKt(j)*Pt; end
+        s.K = s.K + B.'*Kc*B;
+        s.C = s.C + B.'*Cc*B;
+    end
+    s.el.conU(:,j) = u; s.el.conB(:,:,j) = B; s.el.conNormal(j) = N; s.el.conTangential(:,j) = Ft;
+end
 end
 
 function B = pointJacobian(r)
@@ -814,10 +1336,22 @@ function F = mountInput(motion,Kb,Cb)
 F = Kb*motion(:,1) + Cb*motion(:,2);
 end
 
+function say(in,msg)
+% Progress hook: in.progressFcn(msg), e.g. @(s) fprintf('%s\n',s) or a logger.
+if ~isempty(in.progressFcn)
+    in.progressFcn(sprintf('[%s] %s',datestr(now,'HH:MM:SS'),msg));
+end
+end
+
+function out = ternary(cond,a,b)
+out = b;
+if cond, out = a; end
+end
+
 function a = mergeStruct(a,b)
 f = fieldnames(b);
 for k = 1:numel(f)
-    if isstruct(b.(f{k})) && isfield(a,f{k}) && isstruct(a.(f{k}))
+    if isstruct(b.(f{k})) && isfield(a,f{k}) && isstruct(a.(f{k})) && isscalar(b.(f{k})) && isscalar(a.(f{k}))
         a.(f{k}) = mergeStruct(a.(f{k}),b.(f{k}));
     else
         a.(f{k}) = b.(f{k});

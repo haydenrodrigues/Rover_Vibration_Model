@@ -1,0 +1,123 @@
+=== checkEngineV2 optc_contact  30-Nov-2026 19:21:17 ===
+[19:21:17] loading geometry
+[19:21:17] design point: gravity cases, time response, clearance
+[19:23:40] sine dwell (nonlinear transmissibility)
+[19:25:29] done: PASS
+computeDesign took 252 s
+
+===== 7A isolator design =====
+Geometry: LIVE Fusion "7A Integration 01 - FORK Option C (sliding bow leaves)" v1, exported 2026-11-30T18:10:07 (56 moving parts)
+  rigidly joined to the box: 7B Thermal Package - split carrier
+Moving mass 3.9141 kg; CG [x y z] (mm): 1.68 -0.79 65.57
+Density: default 2700 kg/m^3, gasket 1100, UPPER_SEATS_PINS 7850
+Inertia about CG (kg m^2):
+    0.0071   -0.0004    0.0012
+   -0.0004    0.0252   -0.0000
+    0.0012   -0.0000    0.0304
+
+PROVISIONAL: Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.
+PROVISIONAL: Every excitation is applied to all axes. Assign axes once the measured spectra are available.
+PROVISIONAL: Travel budget 10.0 mm is a placeholder.
+PROVISIONAL: Gasket and seat/pin densities are placeholders; confirm with the BOM.
+PROVISIONAL: Contacts: modes and frequency-domain T use the 'slip' linearisation; the time response and the sine dwell integrate friction (Dahl model, no static/kinetic distinction) and lift-off.
+PROVISIONAL: Geometry was exported from unsaved Fusion edits.
+PROVISIONAL: Sensor point is the default lid location; add a construction point named SENSOR in Fusion to drive it from CAD.
+
+-- Excitation spec -> natural-frequency ceilings (zeta = 0.04) --
+  f_exc (Hz)  T target  axis    r = f/fn   ceiling fn (Hz)
+     10.00      1.00    all     1.414         7.07
+     14.00      0.30    all     2.092         6.69  <- binds
+     25.00      1.00    all     1.414        17.68
+Governing design fn per axis (x 0.80 margin) [x y z rx ry rz] (Hz): 5.35   5.35   5.35   5.35   5.35   5.35
+Seed: k_tot = m(2 pi 5.35)^2 = 4429.9 N/m -> 1107.5 N/m per mount
+
+-- Stiffness (given, forward analysis) --
+ Mount  axialK (N/m)  shearK (N/m)  axialC (N s/m)  shearC (N s/m)  preload (N)  zero-force pin (mm)
+  1         784.2         941.9          2.22            2.43         4.54          30.79
+  2         784.2         941.9          2.22            2.43         4.52          30.76
+  3         784.2         941.9          2.22            2.43         4.52          30.76
+  4         784.2         941.9          2.22            2.43         4.54          30.78
+
+-- Earth (g = 9.81) --
+CG change from CAD datum [x y z] (mm): -0.00 +0.01 -0.00
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.26      5.35        4.14          0.00   PASS
+  2      4.44      5.35        4.33          0.00   PASS
+  3      5.37      5.35        5.75          0.05   FAIL
+  4      6.46      5.35        4.91         99.89   FAIL
+  5      7.29      5.35        7.45          0.00   FAIL
+  6      8.81      5.35        7.61          0.06   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.239  0.221  0.707  0.708   0.708 (all)    1.00  PASS
+  14.0  0.113  0.105  0.274  0.274   0.274 (all)    0.30  PASS
+  25.0  0.036  0.033  0.076  0.076   0.076 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.284  2.936  1.143
+  14.0  0.129  0.650  0.388
+  25.0  0.040  0.150  0.105
+Contact "bow ZP crest": preload at datum 12.19 N, static normal 12.19 N, min normal 9.30 N, peak friction 1.04 N (mu 0.070)
+Contact "bow ZN crest": preload at datum 11.38 N, static normal 11.38 N, min normal 8.65 N, peak friction 0.96 N (mu 0.070)
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         4.57            5.83 /  1.71 /  1.67
+  2         4.48            5.71 /  1.45 /  1.47
+  3         4.55            5.80 /  1.32 /  1.38
+  4         4.50            5.74 /  1.42 /  1.45
+Clearance (posed CAD meshes) static / minimum: 4.93 / 2.98 mm at t = 3.94 s, limiting Thermal control valve #6 at [100.6 71.0 38.6] mm, closing along [0.00 0.00 -1.00].
+  (old norm screen, for reference: 4.74 / 1.87 mm.) Max relative rotation 0.64 deg.
+Sine dwell (nonlinear; lid acceleration / chassis acceleration at the drive frequency):
+  input along x   A (m/s^2):    0.200   0.500   2.000   5.000
+      5.0 Hz           T:    1.120   1.085   3.231   3.461
+     14.0 Hz           T:    1.086   0.982   0.314   0.178
+  input along y   A (m/s^2):    0.200   0.500   2.000   5.000
+      5.0 Hz           T:    2.194   2.189   2.058   2.280
+     14.0 Hz           T:    0.707   0.723   0.258   0.154
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | contact PASS |
+
+-- Mars (g = 3.71) --
+CG change from CAD datum [x y z] (mm): -0.01 +0.00 +3.59
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.37      5.35        3.95          0.00   PASS
+  2      4.56      5.35        4.04          0.00   PASS
+  3      5.93      5.35        5.51          0.07   FAIL
+  4      6.64      5.35        4.96         99.89   FAIL
+  5      7.74      5.35        6.98          0.00   FAIL
+  6      9.25      5.35        7.64          0.04   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.252  0.233  0.778  0.783   0.783 (all)    1.00  PASS
+  14.0  0.117  0.110  0.293  0.294   0.294 (all)    0.30  PASS
+  25.0  0.036  0.034  0.081  0.081   0.081 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.336  4.030  1.485
+  14.0  0.146  0.740  0.454
+  25.0  0.044  0.163  0.117
+Contact "bow ZP crest": preload at datum 12.19 N, static normal 6.12 N, min normal 2.96 N, peak friction 0.65 N (mu 0.070)
+Contact "bow ZN crest": preload at datum 11.38 N, static normal 5.44 N, min normal 2.73 N, peak friction 0.57 N (mu 0.070)
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         2.14            2.73 /  2.05 /  2.03
+  2         2.09            2.67 /  1.61 /  1.62
+  3         2.21            2.81 /  1.32 /  1.34
+  4         2.20            2.81 /  1.22 /  1.27
+Clearance (posed CAD meshes) static / minimum: 4.99 / 4.23 mm at t = 8.37 s, limiting Chamfer_Plate_ZN_L #25 at [-146.0 71.0 69.2] mm, closing along [0.00 1.00 -0.00].
+  (old norm screen, for reference: 1.29 / -1.36 mm.) Max relative rotation 0.73 deg.
+Sine dwell (nonlinear; lid acceleration / chassis acceleration at the drive frequency):
+  input along x   A (m/s^2):    0.200   0.500   2.000   5.000
+      5.0 Hz           T:    1.126   3.324   4.364   4.519
+     14.0 Hz           T:    1.098   0.541   0.199   0.141
+  input along y   A (m/s^2):    0.200   0.500   2.000   5.000
+      5.0 Hz           T:    3.470   2.770   2.920   2.998
+     14.0 Hz           T:    0.716   0.436   0.172   0.129
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | contact PASS |
+
+-- Feasibility window --
+Not computed (forward mode or findWindow = false).
+
+-- Spring requirements (stiffness above) --
+Peak static compression 5.83 mm; dynamic compression 2.05 mm; rebound 2.03 mm.
+Min loaded coil = solid + 3.05 mm; min free coil = solid + 8.55 mm (1.0 mm reserve).
+
+===== VERDICT: PASS =====
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS | contact PASS |

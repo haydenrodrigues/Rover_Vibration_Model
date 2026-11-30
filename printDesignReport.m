@@ -76,6 +76,13 @@ for c = d.cases
         fprintf('  %4.1f  %5.3f  %5.3f  %5.3f  %5.3f   %5.3f (%-3s)    %.2f  %s\n',c.checkHz(k), ...
             c.Taxis(k,:),c.Tworst(k),c.T(k),axisNames{c.checkAxis(k)+1},c.Ttarget(k),checkText(c.Tok(k)));
     end
+    if ~isempty(c.Trot)
+        fprintf('Rotational transmissibility (body rotation per chassis rotation)\n   Hz    roll   pitch  yaw\n');
+        for k = 1:numel(c.checkHz)
+            fprintf('  %4.1f  %5.3f  %5.3f  %5.3f\n',c.checkHz(k),c.Trot(k,:));
+        end
+    end
+    printElements(d,c);
     fprintf(' Mount  axial force (N)  static comp / dyn comp / rebound (mm)\n');
     for k = 1:4
         fprintf('  %d       %6.2f          %6.2f / %5.2f / %5.2f\n',k,c.equilibrium.axialForce(k), ...
@@ -90,13 +97,19 @@ for c = d.cases
         fprintf('  (old norm screen, for reference: %.2f / %.2f mm.) Max relative rotation %.2f deg.\n', ...
             1000*c.screenStaticGap,1000*c.screenSampledGap,c.maxRelRotationDeg);
     else
-        fprintf('Clearance lower bound static / sampled: %.2f / %.2f mm (limiting %s #%d). Max relative rotation %.2f deg.\n', ...
-            1000*c.staticGapLowerBound,1000*c.sampledGapLowerBound,d.cad.partName{c.limitingPart}, ...
+        fprintf('Clearance [%s] static / sampled: %.2f / %.2f mm (limiting %s #%d). Max relative rotation %.2f deg.\n', ...
+            c.clearanceMethod,1000*c.staticGapLowerBound,1000*c.sampledGapLowerBound,d.cad.partName{c.limitingPart}, ...
             c.limitingPartID,c.maxRelRotationDeg);
+    end
+    if ~isempty(c.clearanceAllowance) && c.clearanceAllowance > 0
+        fprintf('Clearance allowance %.2f mm (fabrication + deflection + thermal) taken off: effective minimum %.2f mm vs %.2f required.\n', ...
+            1000*c.clearanceAllowance,1000*(c.sampledGapLowerBound-c.clearanceAllowance),1000*in.minGap);
     end
     if isfinite(c.firstUnseatedTime)
         fprintf('Spring unseats at %.3f s; later linear response is invalid.\n',c.firstUnseatedTime);
     end
+    printSlopes(c,in);
+    printDwell(c);
     printGates(c.gates);
 end
 
@@ -124,6 +137,54 @@ if s.unseated, fprintf('A case unseats: stroke extrema are extrapolations.\n'); 
 
 fprintf('\n===== VERDICT: %s =====\n',checkText(d.pass));
 printGates(d.gates);
+end
+
+function printElements(d,c)
+if ~isfield(d,'elements') || isempty(d.elements), return, end
+el = d.elements;
+if el.nExtra + el.nStop + el.nContact == 0, return, end
+s = c.elementStatic;
+for j = 1:el.nExtra
+    fprintf('Extra spring %d at [%.1f %.1f %.1f] mm: k [%.0f %.0f %.0f] N/m, static force on box [%.2f %.2f %.2f] N\n', ...
+        j,1000*el.extraPos(j,:),el.extraK(j,:),s.extraForce(:,j));
+end
+r = c.elementResponse;
+for i = 1:el.nStop
+    dyn = NaN; if ~isempty(r), dyn = r.stopMaxForce(i); end
+    fprintf('Stop "%s": gap %.2f mm, k %.0f N/m; static penetration %.2f mm, static force %.2f N, peak force %.2f N\n', ...
+        el.stopName{i},1000*el.stopGap(i),el.stopK(i),1000*max(0,s.stopPen(i)),s.stopForce(i),dyn);
+end
+for j = 1:el.nContact
+    nmin = NaN; tmax = NaN; if ~isempty(r), nmin = r.conMinNormal(j); tmax = r.conMaxTangential(j); end
+    fprintf('Contact "%s": preload at datum %.2f N, static normal %.2f N, min normal %.2f N, peak friction %.2f N (mu %.3f)%s\n', ...
+        el.conName{j},el.conN0(j),s.conNormal(j),nmin,tmax,el.conMu(j),ternary(nmin <= 0,'  LIFTS OFF',''));
+end
+end
+
+function printSlopes(c,in)
+if isempty(c.slope), return, end
+fprintf('Static slopes (chassis tilted; box sways on its mounts and stops):\n  roll  pitch  sway x/y/z (mm)        rot (deg)  gap (mm)  stop forces (N)  verdict\n');
+for s = c.slope
+    if ~isempty(s.error)
+        fprintf('  %4.0f  %5.0f  equilibrium failed: %s\n',s.rollDeg,s.pitchDeg,s.error); continue
+    end
+    fprintf('  %4.0f  %5.0f  %6.2f %6.2f %6.2f    %6.2f    %6.2f    %-15s  %s\n',s.rollDeg,s.pitchDeg, ...
+        1000*s.cgShift,s.rotationDeg,1000*s.gap,mat2str(round(s.stopForce(:).',1)),checkText(s.ok));
+end
+fprintf('  (gate: seated, gap minus allowance positive and >= %.2f mm, no contact lift-off)\n',1000*in.slopeMinGap);
+end
+
+function printDwell(c)
+sd = c.sineDwell;
+if isempty(sd), return, end
+ax = 'xyz';
+fprintf('Sine dwell (nonlinear; lid acceleration / chassis acceleration at the drive frequency):\n');
+for a = 1:numel(sd.axes)
+    fprintf('  input along %s   A (m/s^2): %s\n',ax(sd.axes(a)),sprintf('%8.3f',sd.accel));
+    for i = 1:numel(sd.freqHz)
+        fprintf('    %5.1f Hz           T: %s\n',sd.freqHz(i),sprintf('%8.3f',sd.T(i,:,a)));
+    end
+end
 end
 
 function printGates(g)

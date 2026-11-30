@@ -1,0 +1,107 @@
+=== checkEngineV2 optc_springs  30-Nov-2026 19:14:36 ===
+[19:14:36] loading geometry
+[19:14:37] design point: gravity cases, time response, clearance
+[19:15:15] done: PASS
+computeDesign took 39 s
+
+===== 7A isolator design =====
+Geometry: LIVE Fusion "7A Integration 01 - FORK Option C (sliding bow leaves)" v1, exported 2026-11-30T18:10:07 (56 moving parts)
+  rigidly joined to the box: 7B Thermal Package - split carrier
+Moving mass 3.9141 kg; CG [x y z] (mm): 1.68 -0.79 65.57
+Density: default 2700 kg/m^3, gasket 1100, UPPER_SEATS_PINS 7850
+Inertia about CG (kg m^2):
+    0.0071   -0.0004    0.0012
+   -0.0004    0.0252   -0.0000
+    0.0012   -0.0000    0.0304
+
+PROVISIONAL: Chassis motion is the synthetic chirp: travel, clearance and seating results are provisional until the measured 30 mm step-test input is supplied.
+PROVISIONAL: Every excitation is applied to all axes. Assign axes once the measured spectra are available.
+PROVISIONAL: Travel budget 10.0 mm is a placeholder.
+PROVISIONAL: Gasket and seat/pin densities are placeholders; confirm with the BOM.
+PROVISIONAL: Geometry was exported from unsaved Fusion edits.
+PROVISIONAL: Sensor point is the default lid location; add a construction point named SENSOR in Fusion to drive it from CAD.
+
+-- Excitation spec -> natural-frequency ceilings (zeta = 0.04) --
+  f_exc (Hz)  T target  axis    r = f/fn   ceiling fn (Hz)
+     10.00      1.00    all     1.414         7.07
+     14.00      0.30    all     2.092         6.69  <- binds
+     25.00      1.00    all     1.414        17.68
+Governing design fn per axis (x 0.80 margin) [x y z rx ry rz] (Hz): 5.35   5.35   5.35   5.35   5.35   5.35
+Seed: k_tot = m(2 pi 5.35)^2 = 4429.9 N/m -> 1107.5 N/m per mount
+
+-- Stiffness (given, forward analysis) --
+ Mount  axialK (N/m)  shearK (N/m)  axialC (N s/m)  shearC (N s/m)  preload (N)  zero-force pin (mm)
+  1         784.2         941.9          2.22            2.43         4.54          30.79
+  2         784.2         941.9          2.22            2.43         4.52          30.76
+  3         784.2         941.9          2.22            2.43         4.52          30.76
+  4         784.2         941.9          2.22            2.43         4.54          30.78
+
+-- Earth (g = 9.81) --
+CG change from CAD datum [x y z] (mm): -0.00 +0.01 -0.00
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.26      5.35        4.14          0.00   PASS
+  2      4.44      5.35        4.33          0.00   PASS
+  3      5.37      5.35        5.75          0.05   FAIL
+  4      6.46      5.35        4.91         99.89   FAIL
+  5      7.29      5.35        7.45          0.00   FAIL
+  6      8.81      5.35        7.61          0.06   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.239  0.221  0.707  0.708   0.708 (all)    1.00  PASS
+  14.0  0.113  0.105  0.274  0.274   0.274 (all)    0.30  PASS
+  25.0  0.036  0.033  0.076  0.076   0.076 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.284  2.936  1.143
+  14.0  0.129  0.650  0.388
+  25.0  0.040  0.150  0.105
+Extra spring 1 at [80.0 -1.0 41.3] mm: k [0 0 1672] N/m, static force on box [0.00 0.00 12.19] N
+Extra spring 2 at [-80.0 -1.0 41.3] mm: k [0 0 1672] N/m, static force on box [0.00 0.00 11.38] N
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         4.57            5.83 /  1.96 /  1.88
+  2         4.48            5.71 /  1.59 /  1.56
+  3         4.55            5.80 /  1.07 /  1.06
+  4         4.50            5.74 /  1.13 /  1.17
+Clearance (posed CAD meshes) static / minimum: 4.93 / 2.94 mm at t = 4.09 s, limiting Thermal control valve #6 at [100.6 71.0 38.6] mm, closing along [0.00 0.00 -1.00].
+  (old norm screen, for reference: 4.74 / 2.53 mm.) Max relative rotation 0.56 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Mars (g = 3.71) --
+CG change from CAD datum [x y z] (mm): -0.01 +0.00 +3.59
+ Mode  fn (Hz)  limit (Hz)  damping (%)  vertical mass (%)
+  1      4.37      5.35        3.95          0.00   PASS
+  2      4.56      5.35        4.04          0.00   PASS
+  3      5.93      5.35        5.51          0.07   FAIL
+  4      6.64      5.35        4.96         99.89   FAIL
+  5      7.74      5.35        6.98          0.00   FAIL
+  6      9.25      5.35        7.64          0.04   FAIL
+Transmissibility at the lid sensor
+   Hz    Tx     Ty     Tz    worst  checked(axis)  target
+  10.0  0.252  0.233  0.778  0.783   0.783 (all)    1.00  PASS
+  14.0  0.117  0.110  0.293  0.294   0.294 (all)    0.30  PASS
+  25.0  0.036  0.034  0.081  0.081   0.081 (all)    1.00  PASS
+Rotational transmissibility (body rotation per chassis rotation)
+   Hz    roll   pitch  yaw
+  10.0  0.336  4.030  1.485
+  14.0  0.146  0.740  0.454
+  25.0  0.044  0.163  0.117
+Extra spring 1 at [80.0 -1.0 41.3] mm: k [0 0 1672] N/m, static force on box [0.00 0.00 6.12] N
+Extra spring 2 at [-80.0 -1.0 41.3] mm: k [0 0 1672] N/m, static force on box [0.00 0.00 5.44] N
+ Mount  axial force (N)  static comp / dyn comp / rebound (mm)
+  1         2.14            2.73 /  1.82 /  1.86
+  2         2.09            2.67 /  1.85 /  1.86
+  3         2.21            2.81 /  1.17 /  1.19
+  4         2.20            2.81 /  1.28 /  1.28
+Clearance (posed CAD meshes) static / minimum: 4.99 / 4.01 mm at t = 5.11 s, limiting Chamfer_Plate_ZN_L #25 at [-146.1 -73.0 69.2] mm, closing along [0.00 -1.00 -0.00].
+  (old norm screen, for reference: 1.29 / -1.03 mm.) Max relative rotation 0.58 deg.
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |
+
+-- Feasibility window --
+Not computed (forward mode or findWindow = false).
+
+-- Spring requirements (stiffness above) --
+Peak static compression 5.83 mm; dynamic compression 1.96 mm; rebound 1.88 mm.
+Min loaded coil = solid + 2.96 mm; min free coil = solid + 8.79 mm (1.0 mm reserve).
+
+===== VERDICT: PASS =====
+Gates: isolation PASS | stableModes PASS | seated PASS | clearance PASS | rotation PASS | travel PASS |

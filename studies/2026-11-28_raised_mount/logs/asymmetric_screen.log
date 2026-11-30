@@ -1,0 +1,114 @@
+
+Fork mass and inertia
+Fixed spring settings, zeta 0.04, kA/kS 1568.4 / 1883.8 N/m
+Earth modes [5.95 5.99 6.39 7.75 9.39 9.42] Hz
+10 Hz roll 1.0879 pitch 4.9973 translation 0.7990
+11 Hz roll 0.7321 pitch 2.3872 translation 0.5485
+12 Hz roll 0.5428 pitch 1.4675 translation 0.4158
+14 Hz roll 0.3454 pitch 0.7799 translation 0.2731
+Mars modes [5.94 6.43 6.62 8.57 9.83 10.12] Hz
+10 Hz roll 1.7058 pitch 6.9093 translation 0.9797
+11 Hz roll 1.0230 pitch 3.9615 translation 0.7100
+12 Hz roll 0.6943 pitch 2.1104 translation 0.5065
+14 Hz roll 0.4107 pitch 0.9959 translation 0.3172
+Fixed spring settings, zeta 0.06, kA/kS 1572.4 / 1888.7 N/m
+Earth modes [5.96 6 6.4 7.77 9.4 9.43] Hz
+10 Hz roll 1.0503 pitch 3.9440 translation 0.7682
+11 Hz roll 0.7314 pitch 2.2445 translation 0.5511
+12 Hz roll 0.5483 pitch 1.4440 translation 0.4218
+14 Hz roll 0.3526 pitch 0.7887 translation 0.2792
+Mars modes [5.95 6.44 6.63 8.58 9.84 10.14] Hz
+10 Hz roll 1.4870 pitch 4.6968 translation 0.9076
+11 Hz roll 0.9836 pitch 3.3345 translation 0.6830
+12 Hz roll 0.6919 pitch 2.0057 translation 0.5069
+14 Hz roll 0.4174 pitch 0.9975 translation 0.3227
+Retuned for translational isolation, zeta 0.04, kA/kS 1506.0 / 1808.9 N/m
+Earth modes [5.79 5.85 6.25 7.54 9.15 9.19] Hz
+10 Hz roll 0.9661 pitch 4.0571 translation 0.7210
+11 Hz roll 0.6672 pitch 2.0567 translation 0.5077
+12 Hz roll 0.5014 pitch 1.3105 translation 0.3896
+14 Hz roll 0.3232 pitch 0.7180 translation 0.2584
+Mars modes [5.81 6.29 6.49 8.39 9.6 9.92] Hz
+10 Hz roll 1.5297 pitch 6.8459 translation 0.9462
+11 Hz roll 0.9184 pitch 3.3520 translation 0.6496
+12 Hz roll 0.6388 pitch 1.8716 translation 0.4721
+14 Hz roll 0.3852 pitch 0.9195 translation 0.3000
+Retuned for translational isolation, zeta 0.06, kA/kS 1488.7 / 1788.1 N/m
+Earth modes [5.75 5.81 6.21 7.48 9.09 9.13] Hz
+10 Hz roll 0.9146 pitch 3.2556 translation 0.6870
+11 Hz roll 0.6500 pitch 1.8831 translation 0.4999
+12 Hz roll 0.4945 pitch 1.2522 translation 0.3874
+14 Hz roll 0.3232 pitch 0.7081 translation 0.2594
+Mars modes [5.77 6.25 6.46 8.34 9.54 9.86] Hz
+10 Hz roll 1.3181 pitch 4.5780 translation 0.8455
+11 Hz roll 0.8675 pitch 2.8218 translation 0.6184
+12 Hz roll 0.6226 pitch 1.7374 translation 0.4639
+14 Hz roll 0.3839 pitch 0.9001 translation 0.3000
+Retuned for translational isolation, zeta 0.08, kA/kS 1464.4 / 1758.9 N/m
+Earth modes [5.68 5.76 6.16 7.39 8.99 9.04] Hz
+10 Hz roll 0.8642 pitch 2.6619 translation 0.6605
+11 Hz roll 0.6295 pitch 1.7026 translation 0.4911
+12 Hz roll 0.4857 pitch 1.1836 translation 0.3846
+14 Hz roll 0.3230 pitch 0.6954 translation 0.2608
+Mars modes [5.72 6.19 6.41 8.26 9.45 9.78] Hz
+10 Hz roll 1.1733 pitch 3.4458 translation 0.7907
+11 Hz roll 0.8163 pitch 2.3852 translation 0.5921
+12 Hz roll 0.6035 pitch 1.5938 translation 0.4548
+14 Hz roll 0.3821 pitch 0.8758 translation 0.3000
+
+Option B mass and inertia
+Fixed spring settings, zeta 0.04, kA/kS 1568.4 / 1883.8 N/m
+Earth modes [5.91 5.96 6.36 7.68 9.3 9.33] Hz
+10 Hz roll 1.0463 pitch 4.5958 translation 0.7742
+11 Hz roll 0.7108 pitch 2.2440 translation 0.5367
+12 Hz roll 0.5297 pitch 1.4005 translation 0.4089
+14 Hz roll 0.3386 pitch 0.7539 translation 0.2695
+Mars modes [5.92 6.4 6.59 8.5 9.73 10.03] Hz
+10 Hz roll 1.6468 pitch 7.0004 translation 0.9800
+11 Hz roll 0.9821 pitch 3.6783 translation 0.6893
+12 Hz roll 0.6737 pitch 1.9998 translation 0.4958
+14 Hz roll 0.4018 pitch 0.9612 translation 0.3124
+Fixed spring settings, zeta 0.06, kA/kS 1572.4 / 1888.7 N/m
+Earth modes [5.92 5.97 6.37 7.69 9.31 9.34] Hz
+10 Hz roll 1.0174 pitch 3.7419 translation 0.7514
+11 Hz roll 0.7116 pitch 2.1278 translation 0.5404
+12 Hz roll 0.5355 pitch 1.3823 translation 0.4151
+14 Hz roll 0.3458 pitch 0.7632 translation 0.2755
+Mars modes [5.93 6.41 6.6 8.52 9.75 10.05] Hz
+10 Hz roll 1.4461 pitch 4.7220 translation 0.8999
+11 Hz roll 0.9510 pitch 3.1643 translation 0.6685
+12 Hz roll 0.6728 pitch 1.9130 translation 0.4973
+14 Hz roll 0.4086 pitch 0.9642 translation 0.3181
+Retuned for translational isolation, zeta 0.04, kA/kS 1522.3 / 1828.5 N/m
+Earth modes [5.8 5.86 6.26 7.53 9.12 9.16] Hz
+10 Hz roll 0.9603 pitch 3.9467 translation 0.7187
+11 Hz roll 0.6646 pitch 2.0163 translation 0.5077
+12 Hz roll 0.5000 pitch 1.2905 translation 0.3900
+14 Hz roll 0.3226 pitch 0.7098 translation 0.2588
+Mars modes [5.82 6.29 6.5 8.37 9.57 9.88] Hz
+10 Hz roll 1.5112 pitch 6.7965 translation 0.9492
+11 Hz roll 0.9089 pitch 3.2611 translation 0.6465
+12 Hz roll 0.6342 pitch 1.8344 translation 0.4712
+14 Hz roll 0.3835 pitch 0.9071 translation 0.3000
+Retuned for translational isolation, zeta 0.06, kA/kS 1504.7 / 1807.3 N/m
+Earth modes [5.75 5.82 6.22 7.47 9.06 9.1] Hz
+10 Hz roll 0.9108 pitch 3.1946 translation 0.6867
+11 Hz roll 0.6478 pitch 1.8511 translation 0.5001
+12 Hz roll 0.4932 pitch 1.2345 translation 0.3878
+14 Hz roll 0.3225 pitch 0.7003 translation 0.2598
+Mars modes [5.78 6.25 6.46 8.32 9.51 9.82] Hz
+10 Hz roll 1.3082 pitch 4.5566 translation 0.8478
+11 Hz roll 0.8605 pitch 2.7653 translation 0.6172
+12 Hz roll 0.6186 pitch 1.7071 translation 0.4633
+14 Hz roll 0.3822 pitch 0.8884 translation 0.3000
+Retuned for translational isolation, zeta 0.08, kA/kS 1480.0 / 1777.7 N/m
+Earth modes [5.69 5.77 6.16 7.38 8.96 9.01] Hz
+10 Hz roll 0.8615 pitch 2.6253 translation 0.6610
+11 Hz roll 0.6277 pitch 1.6778 translation 0.4915
+12 Hz roll 0.4845 pitch 1.1682 translation 0.3850
+14 Hz roll 0.3223 pitch 0.6879 translation 0.2612
+Mars modes [5.72 6.2 6.41 8.24 9.42 9.74] Hz
+10 Hz roll 1.1668 pitch 3.4324 translation 0.7925
+11 Hz roll 0.8110 pitch 2.3489 translation 0.5918
+12 Hz roll 0.6001 pitch 1.5697 translation 0.4546
+14 Hz roll 0.3805 pitch 0.8650 translation 0.3000

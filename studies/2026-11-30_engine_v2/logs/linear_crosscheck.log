@@ -1,0 +1,29 @@
+Earth linear sine dwell vs Taxis maximum difference 0.000000
+Mars linear sine dwell vs Taxis maximum difference 0.000000
+Fork minimum gap Earth/Mars 2.0961 / 3.3213 mm
+Raised-mount fork
+Earth rotation T (roll, pitch)
+10 Hz 0.9406 6.0475
+11 Hz 0.6820 5.3482
+12 Hz 0.5094 2.7919
+14 Hz 0.3260 1.2306
+25 Hz 0.0855 0.2203
+Mars rotation T (roll, pitch)
+10 Hz 1.1157 3.7666
+11 Hz 0.8061 6.2640
+12 Hz 0.5926 4.4538
+14 Hz 0.3640 1.6238
+25 Hz 0.0917 0.2490
+Option C shared-preload springs
+Earth rotation T (roll, pitch)
+10 Hz 0.2844 2.9363
+11 Hz 0.2241 1.6794
+12 Hz 0.1823 1.1314
+14 Hz 0.1290 0.6501
+25 Hz 0.0402 0.1504
+Mars rotation T (roll, pitch)
+10 Hz 0.3356 4.0298
+11 Hz 0.2600 2.1159
+12 Hz 0.2092 1.3524
+14 Hz 0.1460 0.7403
+25 Hz 0.0443 0.1626

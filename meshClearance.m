@@ -1,6 +1,12 @@
-function gap = meshClearance(cad,T,t)
+function gap = meshClearance(cad,T,t,opts)
 % Directional clearance between the posed moving CAD mesh and the fixed CAD mesh.
 %   gap = meshClearance(cad,T,t)
+%   gap = meshClearance(cad,T,t,struct('maxTravel',0.015))
+% opts.maxTravel (m, default Inf): if any moving hull corner travels further than
+%       this from the CAD datum, return at once with gap.skipped = true (and
+%       gap.travel). The pair search grows with travel (2 mm ~1 s, 24 mm ~30 s for
+%       5 poses on the fork), so very large responses used to stall a solve for
+%       hours or run out of memory building the pair list.
 % cad   geometry from loadCadGeometry (shellVertices/Faces = moving, baseVertices/Faces = fixed)
 % T,t   rigid poses of the moving body in the chassis frame, x' = T(:,:,k)*x + t(:,k)
 %       (3x3xK and 3xK). Pose 1 must be the static equilibrium.
@@ -37,17 +43,27 @@ Vm = double(cad.shellVertices);
 Fm = double(cad.shellFaces);
 Vf = double(cad.baseVertices);
 Ff = double(cad.baseFaces);
+distanceTol = 32*eps(max(1,max(abs([Vm; Vf]),[],'all')));
 
 % Furthest any moving point travels from the CAD datum (the hull corners bound it).
 corners = boxCorners(Vm);
 moved = pagemtimes(T,corners.') + reshape(t,3,1,K) - corners.';
 travel = max(vecnorm(moved,2,1),[],'all');
+maxTravel = inf;
+if nargin >= 4 && isfield(opts,'maxTravel') && ~isempty(opts.maxTravel), maxTravel = opts.maxTravel; end
+gap.skipped = travel > maxTravel;
+gap.travel = travel;
+if gap.skipped
+    [gap.history,gap.minimum,gap.minIndex,gap.static,gap.part,gap.pairsChecked] = deal(nan(K,1),NaN,1,NaN,1,0);
+    gap.witness = []; gap.staticWitness = [];
+    return
+end
 
 % Pairs with datum box gap >= cut are at least cut - travel apart at every pose, so
 % the cached pair set is complete once cut >= (an upper bound on the minimum) + travel.
 pairs = candidatePairs(Vm,Fm,Vf,Ff,[]);
 while true
-    static = closestOverPoses(Vm,Fm,Ff,Vf,pairs,(1:numel(pairs.moving)).',T(:,:,1),t(:,1));
+    static = closestOverPoses(Vm,Fm,Ff,Vf,pairs,(1:numel(pairs.moving)).',T(:,:,1),t(:,1),distanceTol);
     if isinf(static.distance)                    % nothing within cut: widen the search
         assert(pairs.cut < 1,'No fixed geometry within 1 m of the moving mesh.');
         pairs = candidatePairs(Vm,Fm,Vf,Ff,2*pairs.cut + travel);
@@ -77,13 +93,13 @@ triReach = max(reach(vlocal),[],2);
 % Box gap at equilibrium is a lower bound on the pair distance there; a pair can
 % only come closer than that by its moving triangle's travel.
 eqGap = sqrt(pairGap2(posedTriBoxes(P1,vlocal),local,pairs.fixedLo,pairs.fixedHi,(1:numel(local)).'));
-keep = find(eqGap - triReach(local) <= upper);
+keep = find(eqGap - triReach(local) <= upper + distanceTol);
 % Tighten with the exact distance at equilibrium, which closestOverPoses also uses
 % per pose: a pair is at least its equilibrium distance less its triangle's travel.
 eqDist = pairDistances(Vm,Fm,Vf,Ff,pairs,keep,T(:,:,1),t(:,1));
-near = eqDist - triReach(local(keep)) <= upper;
+near = eqDist - triReach(local(keep)) <= upper + distanceTol;
 keep = keep(near);
-run = closestOverPoses(Vm,Fm,Ff,Vf,pairs,keep,T,t,eqDist(near));
+run = closestOverPoses(Vm,Fm,Ff,Vf,pairs,keep,T,t,distanceTol,eqDist(near));
 
 gap.history = run.history;
 [gap.minimum,gap.minIndex] = min(run.history);
@@ -92,17 +108,16 @@ gap.witness = witnessAt(run,gap.minIndex,T,t);
 gap.staticWitness = witnessAt(run,1,T,t);
 gap.part = partAt(cad,gap.witness.movingPointDatum);
 gap.pairsChecked = numel(keep);
-gap.travel = travel;
 end
 
 %% ===================== pair search =====================
-function out = closestOverPoses(Vm,Fm,Ff,Vf,pairs,sel,T,t,refDist)
+function out = closestOverPoses(Vm,Fm,Ff,Vf,pairs,sel,T,t,distanceTol,refDist)
 % Exact minimum separation over the selected cached pairs at each pose.
 % refDist (optional): each pair's exact distance at pose 1. A pair is then at least
 % refDist minus its moving triangle's travel from pose 1, a far tighter bound than
 % the box gap for large CAD triangles.
 K = size(T,3);
-if nargin < 9, refDist = zeros(numel(sel),1); end
+if nargin < 10, refDist = zeros(numel(sel),1); end
 I = pairs.moving(sel);
 J = pairs.fixed(sel);
 [tris,~,local] = unique(I);
@@ -135,8 +150,8 @@ for k0 = 1:chunk:K
     % Upper bound per pose: exact distance of the pair with the smallest lower bound.
     [~,first] = min(G,[],1);
     d0 = exactAt(P,nV,vlocal,local,B,first(:),(1:nk).');
-    % Any pair whose lower bound is under that may be closer: check it exactly.
-    [pi_,ki] = find(G <= (d0(:).').^2);
+    % Retain ties within roundoff, including the pair that provided the upper bound.
+    [pi_,ki] = find(G <= (d0(:).' + distanceTol).^2);
     [d,pa,pb] = exactAt(P,nV,vlocal,local,B,pi_,ki);
     [best,order] = sortrows([ki d],[1 2]);
     firstOfPose = [true; diff(best(:,1)) ~= 0];
@@ -243,8 +258,8 @@ a = floor((lo - grow - origin)/h);
 b = floor((hi + grow - origin)/h);
 count = b - a + 1;
 n = prod(count,2);
-owner = repelem((1:size(lo,1)).',n);
-k = (0:sum(n)-1).' - repelem(cumsum(n)-n,n);
+owner = reshape(repelem((1:size(lo,1)).',n),[],1);  % column even for a single box
+k = (0:sum(n)-1).' - reshape(repelem(cumsum(n)-n,n),[],1);
 cx = count(owner,1); cy = count(owner,2);
 ix = a(owner,1) + mod(k,cx);
 iy = a(owner,2) + mod(floor(k./cx),cy);

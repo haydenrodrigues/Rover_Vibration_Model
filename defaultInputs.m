@@ -55,6 +55,9 @@ in.damping.axialC = 25;                       % N s/m per mount ('absolute' mode
 in.damping.shearC = 10;                       % N s/m per mount per transverse direction ('absolute' mode)
 in.preload = 'auto';                          % 'auto': equilibrium at preloadGravity sits at the CAD datum. Or a number (m) of precompression at the datum
 in.preloadGravity = [];                       % m/s^2. [] = first gravity case. A value between Earth and Mars splits the sag shift either side of the datum
+% Which weight the auto preload is set for. 'all': box + addedBodies (springs re-set for
+% the payload, no extra sag). 'box': the empty box, so an added payload sags the springs.
+in.preloadBasis = 'all';
 in.ratioRange = [0.05 10];                    % search range for shearK/axialK
 in.findWindow = true;                         % also locate the soft end of the feasibility window (time-domain bisection)
 
@@ -71,4 +74,40 @@ in.chirpHz = [0.5 30];                        % synthetic chirp band
 in.inputBandwidthHz = 30;                     % raise for faster measured inputs
 in.sensor = [];                               % [] = CAD lid accelerometer point
 in.freqGrid = linspace(0.5,40,400);           % Hz, transmissibility plot
+
+%% 7. Extra load paths (all off by default). SI units, sim frame (x fore-aft, y lateral, z up), CAD datum.
+% Linear springs/dampers in parallel with the mounts (leaves, inboard coils), one row each:
+% [x y z kx ky kz cx cy cz], optionally [... f0x f0y f0z] = force on the box at the datum.
+% Without f0 and with preload = 'auto', mounts and extra springs share the weight in
+% proportion to their stiffness.
+in.extraSprings = zeros(0,9);
+% Compliant bump-stops: struct array with fields
+%   pos (3, point on the box), dir (3, direction of box motion that closes the gap),
+%   gap (m, at the CAD datum), k (N/m), c (N s/m, while engaged), name.
+in.stops = [];
+% Sliding contacts (Option C bow crests on the crossbars): struct array with fields
+%   pos (3), normal (3, direction the contact pushes the box), kn (N/m), cn (N s/m),
+%   preload ('auto' or N at the datum), mu (Coulomb), kt (N/m presliding stiffness), name.
+% Normal force is one-sided (lift-off); friction uses the Dahl model.
+in.contacts = [];
+in.contactLinearization = 'slip';             % modes / frequency-domain T: 'slip' (ideal sliding) or 'stick'
+
+%% 8. Static slopes (REQ-ROV-10) and nonlinear sine dwell
+in.slopes = zeros(0,2);                       % [rollDeg pitchDeg] rows, e.g. [10 0; 0 10; 45 0]; adds a 'slope' gate
+in.slopeMinGap = 0;                           % m, gap the box must keep at each slope (0: no hard contact)
+% Sine dwell: struct with freqHz, accel (m/s^2 amplitudes), axes (1..3), optional cycles / keepCycles.
+in.sineDwell = [];
+
+%% 9. Clearance allowance and solver guards
+% Taken off every measured gap before the clearance gate (the mesh check is nominal rigid CAD).
+in.clearanceAllowance = struct('fabrication',0,'deflection',0, ...
+    'alpha',23e-6,'deltaT',0,'length',0.15); % thermal: alpha*deltaT*length (aluminium box, half-length)
+in.meshTravelCap = 15e-3;                     % m: larger sampled travel falls back to the screen bound (see meshClearance)
+in.progressFcn = [];                          % e.g. @(s) fprintf('%s\n',s): progress messages from long solves
+
+% Local, untracked overrides (geometry, extra springs ...) for the app or a study:
+% put a function in = localInputs(in) on the path. See README.
+if exist('localInputs','file') == 2
+    in = localInputs(in);
+end
 end

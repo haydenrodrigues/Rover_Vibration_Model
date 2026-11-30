@@ -4,42 +4,52 @@
 
 **How to keep it current.** Append a dated entry to *Session log* at the end of each session, and update *Current state* and the *Idea register* in place. Keep the numbers here in step with the logs; when a number changes, say which run produced it.
 
-Last updated: **30 Nov 2026**.
+Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, split-layout screen and updated supergroup material).
 
 ---
 
 ## 1. Current state (30 Nov 2026)
 
 ### What exists
-- **Fusion design under study:** *7A Integration 01 - FORK raised mounts (crossbar limit)*. Saved at **version 3**. Unsaved changes on top (as of 30 Nov):
+- **Fusion design under study:** *7A Integration 01 - FORK raised mounts (crossbar limit)*. Now saved at **version 4**, which includes the bracket trim (it was saved outside these sessions):
   - user parameter `brk_bot_Y = 34.32 mm - 4.5 mm`;
   - in each `ISO_Z*` component, a hidden `ISO_*_Bracket_Trim_Plane`, an `ISO_*_Bracket_Trim_Split` and a remove feature, grouped in the timeline as *Lower brackets: trim underside to crossbar -5 mm limit*;
-  - bracket undersides now at Fusion Y 29.82 mm (4.50 mm below the crossbar underside).
-  - **Do not save unless Hayden says so** (standing instruction).
+  - bracket undersides at Fusion Y 29.82 mm (4.50 mm below the crossbar underside).
+  - A failed Option C script attempt in this document was rolled back. Fusion still flags it modified, but its content equals v4. Close it without saving.
+  - **Do not save any Fusion document unless Hayden says so** (standing instruction).
+- **Option C fork:** *7A Integration 01 - FORK Option C (sliding bow leaves)*, a copy of the raised-mount fork v4 (v1 in the hub). It holds the Option C build, which is **unsaved**:
+  - component `OPTION_C_BOWS` under `BOX_MOVING`, in one timeline group;
+  - two bow strips, four end clips and two crest contacts, driven by `optc_*` user parameters (see section 2);
+  - a section analysis, *OPTC section through ZP bow*. The bows are boxed in by the tunnel roof, crossbar and tracks, so they can't be seen without it.
+- **Option B fork.** *7A Integration 01 - FORK Option B (inboard pockets)* was built and exported with unsaved edits in its own fork. It has 35° mounts at ±107.5 mm fore-aft and retains the rear axle-bolt reliefs. The fixed brackets bolt to the crossbar end faces. The CAD and export details are in [the Option B handover](HANDOVER_2026-11-30_optionB_engine_v2.md).
 - **Original design:** *7A Base Unit with 7B Thermal Package – Integration 01*. v8 (26 Nov 17:22) is the reference export; v9 exports are invalid (see history).
 - **Supergroup material** (in `studies/2026-11-28_raised_mount/`):
-  - `supergroup_evaluation.html`: the evaluation page Hayden relies on. It includes the chopped-corner tradeoff, the payload scope note and the *Option C* (leaf) section. The published artifact copy (https://claude.ai/artifact/4H7BGM9i6pTcNoebpLKQyS, version 3) is out of date and Hayden doesn't care about it; **the HTML file is the master**.
-  - `7A_Isolation_Supergroup_Deck.pptx`: 18 slides with speaker notes. Built by `build.js` in a scratchpad (not kept); edit the .pptx directly or rebuild from scratch.
-- **MATLAB:** an `IsolatorDesigner` GUI run on the fork geometry was launched for a demo (see *Workflow traps* for how).
+  - `supergroup_evaluation.html` is the master. It carries the verified comparisons for A, B and C, the 7B fit findings, the split-layout screen and the separate 2 kg payload result.
+  - `7A_Isolation_Supergroup_Deck.pptx` has 18 slides with speaker notes. The 14 Hz pitch chart uses the raised-mount fork as A and compares it with the built B and C studies. The appendix retains the original Integration 01 comparison.
+- **MATLAB.** The main engine accepts `extraSprings` and prints rotational transmissibility. The previous Option C shadow was removed from the MATLAB path. Set geometry and preload overrides through `localInputs.m` for new app runs (section 10).
+- **Option C spec:** `studies/2026-11-28_raised_mount/OptionC_PDS.md` (short PDS, draft, 30 Nov).
 
 ### Headline status
 | Area | Status |
 |---|---|
 | Concept (coil spring + damper, 4 mounts, 35° lean) | Sound; group decision 13 Nov |
 | Translational isolation, fork, 14 Hz | Passes: worst T 0.253 Earth / **0.300 Mars (on the limit)** |
-| Pitch rocking at 14 Hz | **Fails** with corner mounts: fork 1.23 / 1.62; Integration 01 v8 (ζ 0.08) 1.03 / 1.35 |
-| Crossbar protrusion ≤ 5 mm | Met in the fork after the (unsaved) bracket trim: brackets 4.5 mm, box at full drop 3.72 mm |
+| Pitch rocking at 14 Hz | Corner-mounted fork T 1.23 / 1.62 and Integration 01 v8 T 1.03 / 1.35. The v2 Option C spring model gives 0.650 / 0.740 at 14 Hz and still amplifies pitch at 12 Hz (1.131 / 1.352). |
+| Option C (model) | Shared-preload spring model passes the gates with 14 Hz translational T 0.274 / 0.294 and clearance 2.94 / 4.01 mm. Its first Earth modes are 4.26 and 4.44 Hz. In CAD, the 140 mm bow is 0.13 mm into the crossbar shoulder at full drop (fails C-8). |
+| Crossbar protrusion ≤ 5 mm | Met in the fork (bracket trim saved in v4): brackets 4.5 mm, box at full drop 3.72 mm |
 | Clearance (≥ 1 mm) | Fork 2.10 mm Earth / 3.32 mm Mars; v8 4.17 / 4.14 |
 | Spring hardware | CAD coil wrong: 1.5 mm wire gives ≈ 8.2 N/mm vs 1.49 N/mm needed. Use 1.0 mm wire, 2 active coils (≈ 1.46 N/mm, ≈ 900 of ≈ 1000 MPa at full drop) |
 | Damper | Not designed. Model needs ζ 0.04–0.08 |
 | CAD materials | Several 7A parts default steel: Fusion 4.67 kg vs model 3.91 kg (aluminium) |
-| 7C payload (2 kg) | **Not evaluated** on the fork. Hand estimate ≈ 13 mm Earth sag > 8 mm travel. Runs with payload crashed in `meshClearance` |
+| 7C payload (2 kg) | At the empty-box fork stiffness and preload, the load adds 3.55 mm of Earth sag and leaves only 0.02 mm minimum clearance. A dedicated inverse design at ζ 0.08 and 2974.7 / 1613.9 N/m passes with nominal gaps of 1.66 / 4.24 mm. |
+| Option B (CAD) | Sealed volume 1280.4 cm³ vs 1305.8 cm³ for the chamfered fork. The two +Z pockets clash with the 7B valve (5.84 cm³) and evaporator (4.64 cm³). The −Z pockets clear 7B. |
+| Option B (fork spring settings) | Earth / Mars minimum clearance 0.92 / 2.09 mm. Pitch T at 14 Hz 0.527 / 0.640. The Earth clearance gate fails. |
+| Option B (staged solve) | Widest stiffness window at ζ 0.06, 492.7–1572.4 N/m axial. At its stiff end, Earth / Mars minimum clearance 1.48 / 2.42 mm and pitch T at 14 Hz 0.537 / 0.649. Model gates pass with nominal mesh clearance. |
 | Corner decision | **Open, for the supergroup.** See section 5 |
 
-### Known inconsistencies to fix
-- The deck (slides 2, 10, 13, 14) and the evaluation page's pitch chart and table quote **1.03 / 1.35**, which are the v8 figures at ζ 0.08. The fork at its own design point is **1.23 / 1.62**. Hayden was asked whether to update; no answer yet.
-- The deck has no Option C (leaf) content yet.
-- The evaluation page's Option C model table lacks the "leaves added on top" row (pitch 1.91–2.31 Earth / 2.39–2.86 Mars). It was offered and not yet added.
+### Remaining design checks
+- Option B needs a +Z layout decision with 7B. The −Z pockets clear the thermal package. A split layout preserves the +Z chamfers and has a frequency-only screen, with CAD fit and clearance still open.
+- `OptionC_PDS.md` still needs reconciliation with the CAD and the latest preload model if Option C proceeds.
 
 ---
 
@@ -52,10 +62,12 @@ Last updated: **30 Nov 2026**.
 **Fork geometry (Fusion, mm).**
 | Item | Value |
 |---|---|
-| Crossbar underside / top | 34.32 / 43.3 |
+| Crossbar underside / top | 34.32 / 43.32 at the ends. **The top is stepped**: 39.32 for \|x\| ≤ 49, ramping to 43.32 at \|x\| ≥ 53 (ramp 39.45 / 39.86 / 40.67 at x 50 / 51 / 52). ISO bracket notch at \|x\| 63–66 |
 | Crossbeam extent | x −81…81, z ±66–94 (fore-aft), so crossbars sit at about ±80 fore-aft |
 | Box floor at rest | 38.6; at full 8 mm drop 30.60 |
-| Tunnel roof underside over crossbar | 54.3 (gap 11.0 at rest, 3.0 at full drop) |
+| Tunnel roof underside over crossbar | 54.32 (`tun_void_top_Y`). Gap to the bar ends 11.0 at rest / 3.0 at full drop; to the middle section 15.0 / 7.0 |
+| Tunnel walls (fore-aft) | z 61–99 (38 wide, 1.6 thick). The roof spans the full box width, open at the side walls |
+| `BOX_MOVING` frame | Fusion world x − 1 mm (box centred at world x = −1) |
 | Tunnel roof thickness | 1.6; 7B carriers start 56.9 (2.6 mm above roof) |
 | Tunnel wall to crossbar, fore-aft | 5.0 |
 | Pins | fore-aft ±135.6 (body), ±146.6 (base); 11.1 mm higher than v8 |
@@ -69,13 +81,55 @@ Last updated: **30 Nov 2026**.
 - Per axis at 14 Hz (Earth / Mars): fore-aft 0.236 / 0.245, lateral 0.213 / 0.226, vertical 0.251 / 0.293. Lateral is the best-isolated direction; the lateral resonance near 6 Hz peaks at about 12× with ζ 0.04.
 - ζ 0.02 fails (gap 0.90 mm). At ζ 0.08: window 480–1520, gap 3.25 mm.
 
+**Option B forward pass** (`logs/optb_forward.log`), at the fork's ζ 0.04 and 1568.4 / 1883.8 N/m per mount.
+
+| Frequency | Pitch T Earth / Mars | Roll T Earth / Mars |
+|---|---:|---:|
+| 10 Hz | 2.072 / 3.208 | 0.834 / 1.027 |
+| 11 Hz | 1.262 / 1.719 | 0.594 / 0.683 |
+| 12 Hz | 0.883 / 1.133 | 0.454 / 0.504 |
+| 14 Hz | 0.527 / 0.640 | 0.297 / 0.320 |
+
+- Earth modes 5.98 / 5.98 / 6.24 / 7.23 / 8.28 / 8.39 Hz. Mars modes 5.85 / 6.44 / 6.64 / 7.91 / 8.60 / 8.94 Hz.
+- Translational T at 14 Hz is 0.251 / 0.294. Minimum clearance is 0.92 / 2.09 mm, with the Earth minimum at the +Z doubler. The clearance check measures moving parts against the chassis. The separate CAD check found the internal clashes with 7B.
+
+**Option B staged solve** (`logs/optb_staged.log`). The widest window is at ζ 0.06, axialK 492.7–1572.4 N/m and shearK 591.8–1888.7 N/m. At the stiff end:
+
+| Frequency | Pitch T Earth / Mars | Roll T Earth / Mars |
+|---|---:|---:|
+| 10 Hz | 2.000 / 2.923 | 0.830 / 0.995 |
+| 11 Hz | 1.256 / 1.682 | 0.599 / 0.682 |
+| 12 Hz | 0.889 / 1.131 | 0.460 / 0.509 |
+| 14 Hz | 0.537 / 0.649 | 0.303 / 0.327 |
+
+- Earth modes 5.99 / 5.99 / 6.25 / 7.24 / 8.29 / 8.40 Hz. Mars modes 5.86 / 6.45 / 6.65 / 7.92 / 8.61 / 8.95 Hz.
+- Translational T at 14 Hz is 0.257 / 0.300, and minimum mesh clearance is 1.48 / 2.42 mm. Applying the stop study's example 0.707 mm allowance would leave 0.77 mm on Earth, below the 1 mm gate.
+- At 14 Hz, Option B's pitch T is lower than the corner fork's 1.23 / 1.62, the historical Option C run's 0.57 / 0.67, and the shared-preload Option C run's 0.650 / 0.740. Mars still amplifies pitch at 12 Hz, even with the inboard mounts.
+
+**Split-layout screen** (`runAsymmetricScreen.m`, `logs/asymmetric_screen.log`). Keep the raised-mount fork’s +Z chamfers and use Option B’s inboard pins at −Z. At the original fork settings, Mars 14 Hz translation T is 0.312–0.317 against 0.300 required. Retuning at ζ 0.06 gives axialK 1489–1505 N/m, shearK 1788–1807 N/m, and 14 Hz translation T about 0.260 / 0.300. Pitch T is 0.70–0.71 / 0.89–0.90 at 14 Hz and 1.71–1.74 on Mars at 12 Hz. The ranges use the existing fork and Option B mass properties in separate runs. The screen assesses the pin layout. A combined shell, spring travel envelope, and clearance with tolerances require a new CAD export.
+
+**Option C 50/50 design point** (`logs/optc_5050_app.log`; forward run, ζ 0.04, rocking-study engine).
+- Corners: axialK 784.2 / shearK 941.9 N/m (half the fork's).
+- Two bows: kz 1672.2 N/m each, kx = ky = 0, cz 3.2 N s/m, at sim [±0.080, −0.001, 0.04132] m.
+- Earth: modes 3.65 / 3.69 / 4.61 / 5.62 / 6.27 (vertical) / 8.26 (pitch) Hz. Tworst 0.640 / 0.254 / 0.072. Pitch T at 6/10/12/14/25 Hz = 2.21 / 2.11 / 0.94 / 0.57 / 0.14. Gap 4.88 static, 3.21 minimum.
+- Mars: modes 3.90 to 8.85 Hz. Tworst 0.729 / 0.280 / 0.078. Pitch T 1.82 / 3.05 / 1.17 / 0.67 / 0.16. Gap 4.27 mm.
+- Peak T per axis: about 9–11 for fore-aft and lateral at 3.7–4 Hz; vertical 9.9 at 6.2–6.5 Hz.
+- In this older run, the bows had no preload and the corners carried the static weight. Engine v2 shares the datum load and reports 5.83 mm peak static corner compression. Pitch T at 14 Hz is 0.650 / 0.740 with the shared-preload springs; see `studies/2026-11-30_engine_v2/logs/optc_springs.log`.
+
+**Option C CAD parameters** (Option C fork; PDS values):
+- `optc_bow_L` 140, `optc_bow_w` 17, `optc_bow_t` 0.7.
+- `optc_bow_free_camber` 16.7, `optc_bow_static_defl` 5.7, so `optc_bow_camber` = 11.0.
+- `optc_clip_h` 1.3, `optc_clip_L` 12, `optc_clip_gap` 2, `optc_clip_lip` 2, `optc_contact_D` 8.
+- Derived: `optc_contact_h` = roof − clip − camber − t − bar middle = 2.0; `optc_full_drop_camber` = 3.0.
+- Bodies: `IF_OPTC_*_Bow_Strip` (13.3 g each) and `IF_OPTC_*_Crest_Contact` are ignored by the exporter. `OPTC_*_Clip_L/R` (0.9 g each) export as moving parts.
+
 **v8 design point** (`logs/v8_staged.log`): ζ 0.08, axialK 1487.7, shearK 1787.0, window 480–1488; gaps 4.17 / 4.14 mm; T(14 Hz) 0.252 / 0.300; every ζ passes.
 
 **Spring.** OD 16 mm, about 25 mm long (pin length / envelope), same in every layout. Static squash ≈ 5 mm Earth, ≈ 2 mm Mars along the axis. Budget for the 1.0 mm-wire coil: ≈ 4 solid + 5 static + 8 travel ≈ 17 mm (fits 25); with the 2 kg payload ≈ 4 + 13 + 8 ≈ 25 mm (no margin).
 
 **Isolator Fermi estimate.** Mass ≈ 0.13–0.15 kg in realistic materials (0.35 kg all steel). Cost ≈ £40–60 prototype, £200–450 outsourced.
 
-**Chamfer accounting.** Chamfers remove ≈ 15 cm³ (+z corners) and ≈ 17 cm³ (−z, notched) each, ≈ 65 cm³ total (4% of 1.54 L), and ≈ 69 cm² of floor (16%, tapering to zero 28 mm up). Square corners would still need spring pockets (≈ 10 cm³, 8 cm² each, estimated), so the net gain is ≈ 25 cm³ (1.6%) and ≈ 35 cm² of floor (9%). 7B parts sit 0.86 (end-bay mount), 2.1 (valve), 4.3 (evaporator) and 5.2 mm (BMS tray) from the chamfer plates.
+**Chamfer accounting.** Chamfers remove ≈ 15 cm³ (+Z corners) and ≈ 17 cm³ (−Z, notched) each. The built Option B pockets each occupy 19.4 cm³ including walls to allow 8 mm drop, 3 mm rebound and ±2 mm sideways travel. The measured sealed volume drops by 25.4 cm³ (1.9%), and the end bays offer about 78 cm² of floor versus 81 cm² in the chamfered fork. In the chamfered fork, 7B parts sit 0.86 mm (end-bay mount), 2.1 mm (valve), 4.3 mm (evaporator) and 5.2 mm (BMS tray) from the chamfer plates.
 
 ---
 
@@ -88,8 +142,9 @@ Last updated: **30 Nov 2026**.
 | `IsolatorDesigner.mlapp` | GUI. Geometry comes from `defaultInputs` at startup; its *Load geometry* button only takes `.mat` snapshots |
 | `cad_live/` | Live Fusion export (Fusion add-in `fusion_link/RoverVibrationLink` writes it on every save of the assembly) |
 | `studies/2026-11-27_rocking/` | Rocking study: frozen v8 `cad_chamfer`, `model/` (engine copy that accepts `in.extraSprings` rows `[x y z kx ky kz cx cy cz]`), `runLayout`, `runAngle`, logs |
-| `studies/2026-11-28_raised_mount/` | Fork study: `cad_fork`, `cad_fork_iso` (fork with isolators, pre-trim), `cad_v8`, `cad_v9` (invalid); `runFork.m`, `runForkStaged.m`, `runHybrid.m`; `logs/`; the evaluation HTML and the deck |
-| `studies/2026-11-28_raised_mount/logs/` | `forkiso_staged.log` (fork result), `v8_staged.log`, `v8_fwd12.log`, `v8_runs.log`, `forkiso_fwd12.log`, `forkiso_fwd05.log`; `*_INVALID_gap0.log` = v9, ignore; `forkiso_solve.log` empty (killed run) |
+| `studies/2026-11-28_raised_mount/` | Fork study: `cad_fork`, `cad_fork_iso` (fork with isolators, pre-trim), `cad_optb` (inboard pockets), `cad_optc` (bow layout with four moving clips), `cad_v8`, `cad_v9` (invalid); model runners, `OptionC_PDS.md`, logs, evaluation HTML and deck |
+| `studies/2026-11-30_engine_v2/` | `checkEngineV2.m` and the MATLAB verification logs for shared preload, nonlinear contacts, stops and slopes, and the payload solve |
+| `studies/2026-11-28_raised_mount/logs/` | `forkiso_staged.log` (fork result), `optc_5050_app.log` (Option C app run), `v8_staged.log`, `v8_fwd12.log`, `v8_runs.log`, `forkiso_fwd12.log`, `forkiso_fwd05.log`; `*_INVALID_gap0.log` = v9, ignore; `forkiso_solve.log` empty (killed run) |
 | `../04 Vibration & Isolators/Isolator Calcs/results.txt` | Off-the-shelf isolator comparison |
 | `../01 Brief & Module Info/` | Brief, MEMAR requirements, 7A PDS |
 
@@ -114,7 +169,7 @@ Last updated: **30 Nov 2026**.
 - The original mounts broke the rule that nothing may hang more than 5 mm below the crossbar underside (measured 16.2 mm below). The fork raises the pins by 11.1 mm.
 - Fork session fixes: found where "Body1" came from; fixed translucent bodies; built the isolators in the fork; deleted the old placeholders.
 - v9 exports gave 0.00 mm gap, probably because 4 placeholder springs touched the enclosure. Those logs are renamed INVALID and v8 is used as the original.
-- A full solve sat 72 minutes with an empty log, so it was killed and rerun as `runForkStaged` (one `computeDesign` per ζ with progress logging, about 10 minutes). Root cause unknown.
+- A full solve sat 72 minutes with an empty log. The later reproduction traced the stall and the payload crash to the candidate triangle-pair list growing with large motion. For five poses, about 3.8k pairs at 2 mm grew to 6 million at 24 mm. Engine v2 uses the conservative clearance screen if sampled travel exceeds 15 mm and skips time integration for unstable modes.
 
 **29–30 Nov.**
 - Fork vs original: same isolation; the fork loses clearance (Earth 4.17 → 2.10 mm) and its best ζ drops to 0.04.
@@ -131,6 +186,18 @@ Last updated: **30 Nov 2026**.
 - Slide deck built for the supergroup (non-specialist audience, high-level decisions).
 - **Option C (keep chamfers + inboard springs) evaluated.** See the idea register and section 6.
 
+**30 Nov evening (Option C build and run).**
+- Hayden wrote `OptionC_PDS.md`. Option C was built in CAD in **its own fork** (Hayden: "build it as a fork, not in the same assembly").
+- Measuring the tunnel showed the crossbar top is stepped. The crest has 15 mm of room, but the bow ends pass over the 43.32 shoulders.
+- At rest nothing clashes. At full drop, the 140 mm PDS bow (camber 3 mm) is 0.13 mm into the shoulder near world x = −53 (hand calculation on the elastic curve). A 98 mm bow with ends over the low section would clear by 2.0 mm, but needs a 21.6 × 0.45 strip at 770 MPa. Not adopted.
+- IsolatorDesigner on the Option C geometry at 50/50 passes every gate and reproduces the PDS pitch 0.57 / 0.67.
+- High-level reading, given to Hayden:
+  - Option C fixes pitch *at 14 Hz* only. The pitch mode falls from 9.9 to 8.3 Hz, so 10–12 Hz is still amplified, and 12 Hz is near 9A's dominant input.
+  - It halves the only sideways support (sway 5.9 → 3.7 Hz).
+  - The model is a best case: frictionless sliding, no preload, shear ratio 1.2.
+  - B reaches better pitch (0.38 / 0.45) with ordinary coils. C stays "only if the chamfers must stay, with a bench test".
+  - The deciding inputs are the frequency 7B/7C care about, the operating slope, and bow friction.
+
 ---
 
 ## 5. Decisions
@@ -145,11 +212,19 @@ Last updated: **30 Nov 2026**.
 ### Open, waiting on the supergroup
 **Corner layout.** The question the deck puts to the group: *does pitch rocking near 14 Hz matter for what 7B and 7C carry?*
 - **A. Keep the chamfers, mounts at the corners.** No rework; accepts pitch amplification (fork 1.23 / 1.62).
-- **B. Square corners, mounts inboard at about ±100 mm in inclined pockets.** Fixes pitch (≈ 0.38 / 0.45 from the v8 study); net +25 cm³; needs new CAD and a model run.
-- **C. Keep the chamfers + sliding bow leaves in the crossbar tunnels**, with the corner springs softened. A compromise; bench-test only if the chamfers must stay.
+- **B. Square corners, mounts inboard at ±107.5 mm.** The Option B fork is built and exported. It gives up 25.4 cm³ of sealed volume and needs to resolve the +Z interference with the 7B valve and evaporator. At ζ 0.06 it gives 14 Hz pitch T of 0.537 / 0.649 and nominal gaps of 1.48 / 2.42 mm. Mars pitch T is 1.131 at 12 Hz.
+- **C. Keep the chamfers + sliding bow leaves in the crossbar tunnels**, with the corner springs softened. Built in its own fork and run at 50/50.
+  - Pitch is 0.57 / 0.67 at 14 Hz but 0.94 / 1.17 at 12 Hz.
+  - Sway modes drop to 3.7 Hz.
+  - The 140 mm bow clashes at full drop.
+  - Still a compromise: bench-test only if the chamfers must stay.
 
 ### Open, 7A internal
-Damper design; spring re-specification; materials in CAD; payload case; whether to save the fork trim; updating the deck and page with fork-specific rocking figures.
+- Damper design.
+- Spring re-specification.
+- Materials in CAD.
+- Payload case.
+- Option C: bow length (140 vs 98 mm), whether to save the Option C fork, and choosing the rolling contact.
 
 ---
 
@@ -168,16 +243,18 @@ Damper design; spring re-specification; materials in CAD; payload case; whether 
 | 9 | Move mounts inboard to ±80–100 mm | 27 Nov | **Verified in model** (v8 study); not built in CAD | Pitch 0.20–0.45 |
 | 10 | Dampers outboard, springs inboard | 27 Nov | Open, not modelled | Rocking damping ∝ x² |
 | 11 | Lower the CG (batteries on the floor) | 27 Nov | Open, not modelled | Weakens bounce–rocking coupling |
-| 12 | Raise mounts / trim brackets for the 5 mm crossbar limit | 28–30 Nov | **Done in fork** (trim unsaved) | Costs clearance |
-| 13 | Square corners with inclined spring pockets at ±100 mm (option B) | 30 Nov | Proposed; not built or run | Fixes pitch; +25 cm³ |
-| 14 | Square corners, mounts at ±80 mm seated on crossbars inside the tunnels | 30 Nov | Effectively ruled out | Tunnel only 11 mm high; coil needs ≥ 17 mm |
+| 12 | Raise mounts / trim brackets for the 5 mm crossbar limit | 28–30 Nov | **Done in fork** (trim saved in v4) | Costs clearance |
+| 13 | Square corners with inclined spring pockets at ±107.5 mm (Option B) | 30 Nov | Built in its own fork, exported unsaved, run in MATLAB | Reduces pitch at 14 Hz. Sealed volume −25.4 cm³ and two +Z clashes with 7B. |
+| 14 | Square corners, mounts at ±80 mm seated on crossbars inside the tunnels | 30 Nov | Effectively ruled out | Tunnel 11 mm high over the bar ends, 15 mm over the middle section; a coil needs ≥ 17 mm plus 8 mm travel |
 | 15 | Keep chamfers purely for looks (smaller cosmetic chamfer, or chamfer the top edges) | 30 Nov | Rejected by Hayden | Arbitrary volume loss; top edges also take 7C footprint |
 | 16 | Keep chamfers + add inboard coils on top | Hayden, 30 Nov | Rejected | Pitch 2.67 / 3.18, translation 0.77 / 0.81: adding springs stiffens pitch |
 | 17 | Keep chamfers + inboard coils, same total stiffness (corners 30–50%) | 30 Nov | Works in model; **no space** | Pitch 0.39–0.55 / 0.44–0.65 |
-| 18 | Option C: keep chamfers + sliding bow leaf per crossbar tunnel, corners softened | 30 Nov | **Compromise; bench test only if chamfers must stay** | See section 7 |
+| 18 | Option C: keep chamfers + sliding bow leaf per crossbar tunnel, corners softened | 30 Nov | **Built in its own fork (unsaved) and passes in IsolatorDesigner at 50/50.** Compromise; bench test only if chamfers must stay | Pitch 0.57 / 0.67 at 14 Hz, but 1.17 at 12 Hz on Mars; sway 3.7 Hz; 140 mm bow clashes at full drop. See sections 2 and 7 |
 | 19 | Fix leaves at both ends instead of sliding | 30 Nov | Rejected | Same in-plane lock as idea 3 |
 | 20 | Make corner springs steeper in option C to recover horizontal stiffness | 30 Nov (raised in reasoning only) | Untested idea | Would change the chamfer plate angle |
 | 21 | 1.0 mm wire, 2 active coils spring | 29 Nov | Recommended spec | 1.46 N/mm, ≈ 900 MPa at full drop |
+| 22 | Option C bow shortened to 98 mm, ends over the low crossbar section, strip 21.6 × 0.45 | 30 Nov | Proposed, not adopted (waiting on Hayden) | Clears the shoulder by 2.0 mm at full drop; same 1.67 N/mm; 770 MPa vs the 800 MPa C-10 limit; 7.5 g |
+| 23 | Rolling crest contact (caged ball or roller) instead of PTFE | PDS C-4, 30 Nov | Open; 2 mm-high Ø8 placeholder in CAD | PTFE sticks below 0.035–0.07 g; C-4 needs μ ≤ 0.02 |
 
 ---
 
@@ -207,6 +284,9 @@ The tightest gap is 4.1 mm, so the box reaches it at about 13° (50% share) or 4
 - Lift-off if the box rises > 5.7 mm (Earth) / 2.2 mm (Mars) relative to the crossbar.
 - About 2 mm of hardware height left at full drop. Six supports need shimming (0.5 mm error ≈ 9% of bow load). Clips on the sealed tunnel roof need bonded or welded studs.
 - Corner springs re-specified to ≈ 0.78 N/mm (50%) or ≈ 0.47 N/mm (30%).
+- **CAD check (30 Nov evening).** The clips leave 1.3 mm under the roof, so at full drop the bow ends sit 1.0 mm above the 43.32 bar ends and the strip sags 3 mm along the elastic curve. Near the shoulder (world x ≈ −53), 0.4 × 3 mm of sag puts the strip 0.13 mm into the bar. Bow ends have to land over the low section, or the shoulder region needs relief.
+
+**Why Option C only just works at 14 Hz.** Moving half the vertical stiffness to ±80 mm lowers the pitch mode from 9.9 to 8.3 Hz (Earth); 8.3 × √2 ≈ 11.7 Hz. Above about 12–13 Hz pitch is isolated, and below that it is amplified (Mars 3.05 at 10 Hz). Option B at ±100 mm drops pitch further with ordinary coils. If 7B/7C care about 10–12 Hz, C's advantage largely disappears.
 
 **Chamfer tradeoff framing (Hayden's position, adopted).** Every isolated layout spends volume, height or clearance on springs and travel. Chamfers are one valid way to pay. The deciding question is mount position (pitch) versus keeping the current CAD. Volume and looks are secondary.
 
@@ -219,33 +299,49 @@ The tightest gap is 4.1 mm, so the box reaches it at about 13° (50% share) or 4
 2. Shear ratio 1.2 is assumed; the lean benefit at Mars depends on it.
 3. The chassis input is a synthetic sweep; no measured input-side data.
 4. Clearance is nominal rigid geometry: no tolerance, thermal growth or deflection.
-5. The payload case crashes `meshClearance>candidatePairs` (vertcat, line ~227) at large motions.
+5. The large-motion payload crash was traced to the triangle-pair search. Engine v2 limits that search with a travel cap. The model treats the payload as mass and inertia, so the payload's own envelope needs a CAD check.
 6. ζ 0.04 gives a lateral peak of about 12× near 6 Hz.
-7. Slopes. The operating slope is unknown, and it's needed to judge option C. The 7A PDS v2 does have REQ-ROV-10: static stability at 45°. At 45° the box sways about 13 mm at a 50/50 split, and even with corners only it sways about 4.9 mm (27 N over 5780 N/m). Both exceed the 4.1 mm gap, so **every option needs compliant stops** (found 30 Nov while writing `OptionC_PDS.md`).
+7. Slopes. REQ-ROV-10 in 7A PDS v2 calls for static stability at 45°. The fork without stops leaves 0.30 mm of nominal clearance in Earth roll and 0.52 mm in Earth pitch. Both are below the 0.707 mm allowance used in the stop study. The 3 mm stops open the respective gaps to 1.53 and 1.78 mm before allowance. Option C still needs a slope check with its own corner stiffness and contact geometry.
+8. Option C is modelled as a best case:
+   - frictionless bows (a real contact sticks or stick-slips);
+   - no bow preload, so Mars lift-off (C-7) and the static loads aren't checked;
+   - shear ratio 1.2 on coils that are now the only sideways support.
+   The 3.7 Hz sway modes peak at about 9–11× at ζ 0.04.
+9. The Option C fork's crest contact is a placeholder: a 2 mm-high Ø8 puck. Real rolling hardware in that height is unproven.
 
 ---
 
 ## 9. Next steps (as of 30 Nov)
 1. Supergroup chooses A, B or C (C only with a bench test).
 2. 7B / 7C: payload mass, CG, inertia, lid footprint, rocking sensitivity. 7C height ceiling is 149 mm above the lid.
-3. Run the 2 kg payload case on the fork (fix the `meshClearance` crash first).
+3. Confirm the 7C payload footprint and centre of gravity before applying the 2 kg inverse design to hardware.
 4. Specify the spring (1.0 mm wire) and design a damper.
 5. Measure a real coil's sideways stiffness and damping.
-6. Fix CAD materials to aluminium; decide whether to save the fork trim and re-export `cad_live`.
-7. Update the deck and evaluation page with fork-specific rocking figures (1.23 / 1.62) and option C, if Hayden agrees.
-8. If B is chosen: build it in Fusion, export, run `runForkStaged` on it.
+6. Fix CAD materials to aluminium and re-export `cad_live` (the fork trim is now saved in v4).
+7. Review the updated deck and evaluation page with the supergroup.
+8. Agree with 7B which +Z parts, mounts and lines can move. The pockets overlap the valve by 5.84 cm³ and the evaporator by 4.64 cm³, with smaller overlaps at the end-bay mounts and formed lines. The split-layout screen gives the pitch tradeoff for keeping the +Z chamfers. Check the spring envelopes for 8 mm drop, 3 mm rebound and ±2 mm sway in CAD before selecting a layout. Obtain Hayden’s decision on saving the Option B fork.
+9. Option C, if it stays on the table:
+   - decide whether to save the Option C fork;
+   - pick the bow length (140 vs 98 mm) and update the PDS;
+   - choose the rolling contact;
+   - model bow preload and Mars lift-off;
+   - re-run at shear ratio 0.5 and with the payload.
 
 ---
 
 ## 10. Workflow traps and how-tos
 - **Fusion MCP.** Call `fusion_mcp_execute` with `featureType: "script"` and `object: {script, readOnly}`; the script needs `def run(_context: str)`. A script that throws rolls back entirely. Use `readOnly: true` for inspection. Fusion's internal units are cm. Useful calls: `measureManager.measureMinimumDistance`, `analyzeInterference`, `rootComponent.findBRepUsingRay`. Output often ends with a stale block of chassis bounding boxes; ignore it. A split leaves the kept body named "(1)"; rename it.
 - **Saving.** Never save a Fusion document unless Hayden says so.
-- **MATLAB MCP runs in the desktop session** (`usejava('desktop')` is true). Long solves: use `runForkStaged(geo, logFile)` so progress goes to a log; a monolithic `runFork(...,true)` once hung for 72 minutes.
-- **Current folder beats the path in MATLAB.** If `pwd` is the repo root, the repo's `computeDesign` / `defaultInputs` win over any `addpath`. To use the rocking-study engine (`extraSprings`), `cd` into `studies/2026-11-28_raised_mount` first, then `addpath` the `2026-11-27_rocking/model` folder, and `rmpath` it afterwards.
-- **Launching IsolatorDesigner on a non-`cad_live` geometry.** The app reads `defaultInputs` at startup and its *Load geometry* button only takes `.mat` files (a `.mat` snapshot loses CAD densities, so don't use one). Instead:
-  1. Write a shadow `defaultInputs.m` in a temp folder that calls a copy of the real one (renamed `defaultInputsBase`, with `here` hard-coded to the repo) and overrides `geometryFile`.
-  2. `cd` away from the repo root, `addpath(shadow,'-begin')`, then run `app = IsolatorDesigner`.
-  3. `rmpath` the shadow, then press Run, or call `app.RunButton.ButtonPushedFcn(app.RunButton, [])`.
+- **Long MATLAB solves.** Use MATLAB `-batch` in the study directory and give `runForkStaged(geo, logFile)` or `checkEngineV2(which, logFile)` a log path. The runner writes damping progress as each candidate finishes. MATLAB needed normal access to CPU feature detection on this host.
+- **MATLAB path.** Check `which computeDesign -all` and `which defaultInputs -all` before running a study. The current folder takes precedence, and the rocking study still contains a historical engine copy. The main repo engine now supports the additional elements.
+- **Launching IsolatorDesigner on a CAD export.** Put a `function in = localInputs(in)` on the MATLAB path and point `in.geometryFile` at the export folder. Use that same function to supply `in.extraSprings` for the Option C bows. The app reads the geometry at startup and re-reads the other defaults on every Run. Set the app's axial and shear fields to the study values in forward mode. The solve runs on `backgroundPool`, and the app report includes the rotational table.
+- **Exporting a fork without saving.** In a Fusion MCP script, `sys.path.insert` the `fusion_link/RoverVibrationLink` folder, `import cad_export`, then call `cad_export.export(app.activeDocument, <dir>)`. It works with `readOnly: true`. To leave the CAD coils and split rings out, as `cad_fork_iso` did, set `cad_export.IGNORE_BODY` to the default pattern plus `_Coil$|_Seat_Upper_Ring` first. Name compliant parts `IF_*` so the rigid clearance check ignores them; otherwise they show as a 0 mm gap.
+- **Fusion API gotchas found 30 Nov.**
+  - `OffsetConstraint.childCurves` is a vector: use `[0]`, not `.item(0)`.
+  - A second `addTwoPointRectangle` level with an earlier one can be inferred as aligned, which over-constrains a later dimension; sketch it slightly off and let the dimensions pull it in.
+  - A new occurrence inside `BOX_MOVING` inherits its −1 mm x offset.
+  - `design.analyses.sectionAnalyses` makes section views (not timeline features); a nested-component plane needs `createForAssemblyContext`.
+  - `DataFile.copy(folder)` forks a saved version without opening it.
 - **Fork export vs Fusion state.** `cad_fork_iso` predates the bracket trim. The trim only removes chassis material, so results can't get worse.
 - **Deck QA.** There is no LibreOffice on this Mac. Export a PDF with PowerPoint via `osascript` (`save active presentation ... as save as PDF`), writing next to the deck and then moving it out. PowerPoint's sandbox blocks its container tmp folder. pptxgenjs, sharp, react-icons and the Python checker tools are not installed globally; install them into a scratchpad.
 - **Hayden's preferences.** The HTML files are the master copies (artifacts optional). Plain explanations for the supergroup. Confirm before saving CAD.
@@ -262,6 +358,38 @@ Still open with Hayden at the end:
 - add the "leaves on top" row to the page;
 - whether to build a square-corner inboard variant;
 - whether to save the fork trim.
+
+### Session "Option C build" (30 Nov 2026, evening)
+Transcript: `~/.claude/projects/-Users-hayden-Documents-Life-Professional-Academic-ME3-DMT/b50580d0-3ad6-4d2e-bbcf-e06dc955b954.jsonl`.
+1. **"read optionc_pds.md and start building the model using the fusion mcp"**, then mid-task: **"build it as a fork not in the same assembly!"**
+   - The first build attempt in the raised-mount fork errored and rolled back, so that document is unchanged (still flagged modified; don't save).
+   - Saved v4 was copied to *7A Integration 01 - FORK Option C (sliding bow leaves)* and the build went there (unsaved). Contents and parameters are in section 2.
+   - Measured the stepped crossbar top and the tunnel (section 2).
+   - Checks: no interference at rest; clips 1.70 mm above the bar ends at full drop; the resize to L = 98 and back rebuilds cleanly.
+   - **Finding:** the 140 mm bow is 0.13 mm into the crossbar shoulder at full drop (fails C-8 by 1.13 mm). The 98 mm alternative is idea 22.
+2. **"the leaves aren't visible at all"**
+   - They were on, just enclosed by the tunnel roof, crossbar and tracks. Added the section analysis *OPTC section through ZP bow* and pointed the camera at it.
+3. **"run the isolatordesigner app on this model, using the 50/50 leaves/coils stiffness split"**
+   - Exported `cad_optc` without saving (recipe in section 10).
+   - Launched the app on a shadow `defaultInputs` plus the patched engine, and ran it forward.
+   - **PASS**; pitch 0.57 / 0.67 at 14 Hz. Full numbers are in section 2 and `logs/optc_5050_app.log`.
+4. **"discuss the results at a high level"**
+   - C fixes pitch at 14 Hz only (1.17 at 12 Hz on Mars).
+   - Sideways support is halved (sway at 3.7 Hz).
+   - The model is a best case.
+   - B is cleaner. C stays conditional on the chamfers having to stay, plus a bench test.
+5. **"update status md"**: this update.
+
+Still open with Hayden: save the Option C fork? 140 vs 98 mm bow? Update the PDS, page and deck with the Option C results? Plus the items from the previous session.
+
+### Session “Option B and engine v2 verification” (30 Nov 2026, evening)
+
+- Exercised the main engine with the Option B export. Fixed a roundoff issue that could discard the closest triangle pair and leave the clearance witness without an index. IsolatorDesigner also ran on Option B through a temporary `localInputs` override and displayed the direct run's clearance verdict and rotational output.
+- Fixed the stop and contact storage to use 3-by-6 point Jacobians. On the raised-mount fork, the four 3 mm stops passed all tested 10°, 20° and 45° roll and pitch cases with a 0.707 mm clearance allowance. At 45° on Earth, the stops limited lateral and fore-aft shifts to 3.43 and 3.31 mm and took 7.5 N each in the corresponding case. The 45° comparison without stops gave 4.67 and 4.57 mm shifts and left 0.30 and 0.52 mm gaps before allowance.
+- Checked linear sine dwell against the frequency-response axis norm at 10 and 14 Hz on all three axes. The agreement was better than 0.000001 in both gravity cases. The fork mesh gaps remained 2.0961 / 3.3213 mm, and the mesh guard returned before testing any pairs on a 20 mm translation.
+- The Option C contacts stayed seated during the default chirp, with minimum Mars normal forces of 2.96 and 2.73 N. In the 14 Hz Mars fore-aft dwell, transmissibility ranged from 1.098 at 0.2 m/s² to 0.141 at 5 m/s². A separate driven check activated a bump stop and confirmed that an unloading Mars contact trips the contact gate.
+- The four-point 2 kg payload sweep completed. The mesh fix changed some soft-end window estimates on rerun and kept ζ 0.08 as the widest window. The verified axial window is 2224.2–2974.7 N/m. At the stiff end, Earth sag is 2.19 mm and nominal Earth / Mars minimum gaps are 1.66 / 4.24 mm. See `studies/2026-11-30_engine_v2/logs/fork_payload.log`.
+- The corrected Option B sweep completed all 11 damping candidates and selected ζ 0.06. See the forward and staged results in section 2. Updated the local evaluation page and deck using the raised-mount fork as the comparison baseline. Screened the asymmetric mount layout. The open CAD decision is whether 7B can move the +Z valve and evaporator or whether to build the split layout for fit and clearance testing.
 
 ---
 
