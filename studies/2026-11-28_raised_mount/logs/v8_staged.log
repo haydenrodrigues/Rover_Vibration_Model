@@ -1,0 +1,15 @@
+STAGED cad_v8 | 11 zeta candidates | start 18:20:45
+STAGED zeta 0.02 |   49.4 s | kA 1739.0 kS 1602.7 | gates 1 | window [626 1739] | minGap 2.36 mm
+STAGED zeta 0.04 |   22.2 s | kA 1723.3 kS 1588.2 | gates 1 | window [621 1723] | minGap 3.62 mm
+STAGED zeta 0.06 |   24.2 s | kA 1512.2 kS 1816.4 | gates 1 | window [488 1512] | minGap 3.96 mm
+STAGED zeta 0.08 |   23.2 s | kA 1487.7 kS 1787.0 | gates 1 | window [480 1488] | minGap 4.14 mm
+STAGED zeta 0.10 |   21.5 s | kA 1455.5 kS 1748.3 | gates 1 | window [469 1456] | minGap 4.21 mm
+STAGED zeta 0.13 |   25.6 s | kA 1393.4 kS 1673.7 | gates 1 | window [451 1393] | minGap 4.26 mm
+STAGED zeta 0.16 |   22.5 s | kA 1317.4 kS 1582.3 | gates 1 | window [481 1317] | minGap 4.29 mm
+STAGED zeta 0.20 |   20.6 s | kA 1200.1 kS 1441.5 | gates 1 | window [443 1200] | minGap 4.31 mm
+STAGED zeta 0.25 |   66.7 s | kA 1040.7 kS 1250.0 | gates 1 | window [442 1041] | minGap 4.33 mm
+STAGED zeta 0.30 |   20.8 s | kA 881.7 kS 1059.0 | gates 1 | window [484 882] | minGap 4.33 mm
+STAGED zeta 0.40 |   28.3 s | kA 549.0 kS 859.4 | gates 1 | window [359 549] | minGap 4.31 mm
+STAGED best zeta 0.08 (widest window) | done 18:26:10
+STAGED Earth gap 4.17 mm static 4.96 | rot 0.61 | Tworst 10/14/25 [0.633 0.252 0.077] | modes [5.23 5.88 6.09 7.92 9.61 10.22] Hz
+STAGED Mars gap 4.14 mm static 4.96 | rot 0.64 | Tworst 10/14/25 [0.778 0.3 0.087] | modes [5.39 6.01 6.5 8.82 10.37 11.12] Hz

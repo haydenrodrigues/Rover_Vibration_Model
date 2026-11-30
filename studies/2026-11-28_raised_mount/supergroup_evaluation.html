@@ -1,0 +1,450 @@
+<title>7A Isolator &amp; Corner Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: single reading column with a verdict panel up top, data tables and one to-scale chart; engineering review sheet. */
+:root {
+  --bg: #f5f7f8;
+  --surface: #ffffff;
+  --fg: #16202a;
+  --muted: #586572;
+  --line: #d5dce2;
+  --accent: #1f6f8b;
+  --accent-soft: #e3eff4;
+  --good: #2b7a4b;
+  --warn: #a86b00;
+  --bad: #b3362d;
+  --good-soft: #e5f2ea;
+  --warn-soft: #fbf0db;
+  --bad-soft: #f8e4e2;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11171c; --surface: #182128; --fg: #e4eaee; --muted: #9aa8b4; --line: #2c3842;
+  --accent: #6cb8d4; --accent-soft: #1b3540;
+  --good: #6cc792; --warn: #e3ac4a; --bad: #ec7a70;
+  --good-soft: #1a3325; --warn-soft: #3a2e14; --bad-soft: #3d1f1c;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11171c; --surface: #182128; --fg: #e4eaee; --muted: #9aa8b4; --line: #2c3842;
+  --accent: #6cb8d4; --accent-soft: #1b3540;
+  --good: #6cc792; --warn: #e3ac4a; --bad: #ec7a70;
+  --good-soft: #1a3325; --warn-soft: #3a2e14; --bad-soft: #3d1f1c;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 2.75rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: flex; flex-direction: column; gap: 1rem; }
+.eyebrow { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.meta { font-family: var(--mono); font-size: .82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+header { display: flex; flex-direction: column; gap: .75rem; }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 62ch; }
+
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.4rem 1.5rem; display: flex; flex-direction: column; gap: .9rem; }
+.verdict h2 { border: 0; padding: 0; font-size: 1.2rem; }
+.verdict ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .55rem; }
+.verdict li { max-width: 70ch; }
+
+ul.plain { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .4rem; }
+ul.plain li { max-width: 68ch; }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; padding: .6rem .85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-weight: 500; font-size: .76rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .92em; }
+
+.pill { display: inline-block; font-family: var(--mono); font-size: .74rem; font-weight: 500; letter-spacing: .03em; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad  { background: var(--bad-soft);  color: var(--bad); }
+
+.note { font-size: .9rem; color: var(--muted); }
+.callout { background: var(--accent-soft); border-radius: 8px; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .5rem; }
+.callout strong { color: var(--fg); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+.chart { overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.chart text { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+.chart .lbl { fill: var(--fg); }
+.legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: -1px; margin-right: .35rem; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.split > * { min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .5rem; }
+@media (max-width: 640px) { .split { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }
+footer { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; display: flex; flex-direction: column; gap: .4rem; }
+code { font-family: var(--mono); font-size: .86em; }
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Subsystem 7A · Isolated enclosure · Design review</div>
+  <h1>7A Isolator &amp; Corner Review</h1>
+  <p class="lede">An evaluation of the raised-mount isolator fork of Integration 01, with a focus on the chopped corners: do they give a real advantage over a square-cornered box that keeps its full internal volume? Short answer: neither option is free. Both give up space to fit the springs, and the choice that matters is where the mounts go.</p>
+  <div class="meta"><span>30 Nov 2026</span><span>CAD: 7A Integration 01 – FORK raised mounts (v3 + bracket trim)</span><span>Model: Rover_Vibration_Model, transmissibility criterion</span></div>
+</header>
+
+<div class="verdict">
+  <h2>Verdict</h2>
+  <ol>
+    <li><strong>The chamfers themselves give no vibration advantage.</strong> The benefit people credit to them comes from the 35° spring lean, and a lean works just as well in a square-cornered box.</li>
+    <li><strong>There is nothing especially harmful about the chamfers either.</strong> Any isolated box has to give up some volume, height or clearance to fit soft springs and leave room to move. The chamfers are one way of paying that cost; pockets, a raised box or brackets are others.</li>
+    <li><strong>The problem is where the chamfers put the mounts: at the corners (±135 mm), the worst place for pitch rocking.</strong> Pitch transmissibility at 14 Hz is 1.03 on Earth and 1.35 on Mars, so the box amplifies pitch input.</li>
+    <li><strong>Square corners don't get back all the lost volume.</strong> The springs still need corner pockets, so square corners recover about 25 cm³ (1.6%) and 35 cm² of floor (9%), not the full 65 cm³.</li>
+    <li><strong>Recommendation:</strong> if pitch rocking has to be fixed, use square corners, mounts moved inboard to about ±100 mm in shallow inclined pockets, the 35° lean kept, and 1.0 mm wire springs. This is not yet built or run through the model. If the supergroup prefers the chamfers, they remain a valid design, provided it accepts pitch amplification near 14 Hz and checks it against the payload's sensitivity.</li>
+    <li><strong>Keeping the chamfers and adding inboard springs (option C)</strong> only works if those springs take over most of the stiffness. The only space is an 11 mm tunnel, so they would have to be sliding leaf springs. That fixes pitch, but it makes the box loose sideways and fore-aft and relies on a friction contact. It is a compromise worth bench-testing only if the chamfers must stay. See <a href="#leaf-option">option C</a>.</li>
+  </ol>
+  <p class="note"><strong>Scope:</strong> all results are for the 7A enclosure and 7B package only (3.91 kg), without the 7C payload. The 2 kg payload case has not been evaluated yet; see "Not checked yet".</p>
+</div>
+
+<section>
+  <h2>What the isolators carry</h2>
+  <p>The isolators carry the isolated body only: the 7A enclosure plus the rigidly joined 7B thermal package, <span class="mono">3.91 kg</span>. That is about <span class="mono">9.6 N</span> per mount on Earth and <span class="mono">3.6 N</span> on Mars.</p>
+  <ul class="plain">
+    <li>The rest of the base unit (chassis plates, crossbeams, 9C tracks, drive) stands on the ground through the tracks. The model treats the chassis as a rigid base that drives the bottom of the springs.</li>
+    <li>No structural load passes through the box. The crossbeams tie the side plates together underneath it, so the chassis does not depend on the enclosure.</li>
+    <li>The 7C payload is the exception. When it is fitted to the lid it adds up to 2 kg to the mounts, which gives about 13 mm of sag on Earth.</li>
+    <li>Cables and thermal lines crossing from the chassis to the box form a second, parallel load path. The model does not include it.</li>
+  </ul>
+  <p class="note">Fusion currently reports 4.67 kg for the box because several 7A parts still use the default steel material. The model uses aluminium, giving 3.91 kg.</p>
+</section>
+
+<section>
+  <h2>The chopped corners</h2>
+
+  <h3>What they cost (measured in the fork)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th class="num">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Volume removed, each +z corner</td><td class="num">≈ 15 cm³</td></tr>
+      <tr><td>Volume removed, each −z corner (with notch)</td><td class="num">≈ 17 cm³</td></tr>
+      <tr><td>Total volume removed</td><td class="num">≈ 65 cm³ (4% of 1.54 L)</td></tr>
+      <tr><td>Floor area lost at floor level (tapers to zero 28 mm up)</td><td class="num">≈ 69 cm² (16%)</td></tr>
+    </tbody>
+  </table></div>
+  <p>7B is already packed against the chamfer plates, so the corners are a live constraint on its layout:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>7B part</th><th class="num">Gap to chamfer plate</th></tr></thead>
+    <tbody>
+      <tr><td>End-bay mount</td><td class="num">0.86 mm</td></tr>
+      <tr><td>Valve</td><td class="num">2.1 mm</td></tr>
+      <tr><td>Evaporator</td><td class="num">4.3 mm</td></tr>
+      <tr><td>BMS tray</td><td class="num">5.2 mm</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Square corners still need spring pockets</h3>
+  <p>Each spring needs an envelope about 22 mm across (16 mm coil plus travel and clearance) and 25 mm long, with 8 mm of drop. There is no room for it outside the box:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Location</th><th>Why it doesn't fit</th></tr></thead>
+    <tbody>
+      <tr><td>Under the floor</td><td>A vertical spring's lower seat would sit about 14 mm below the crossbar underside. The limit is 5 mm.</td></tr>
+      <tr><td>Beside the box</td><td>The gap to the tracks is 8–9 mm, less than the 16 mm coil.</td></tr>
+      <tr><td>Off the ends</td><td>The 349.6 mm length leaves 0.4 mm to spare.</td></tr>
+    </tbody>
+  </table></div>
+  <p>So a square-cornered box needs a pocket at each mount, estimated at about 10 cm³ and 8 cm² of floor each. Net gain over the chamfers: <strong>about 25 cm³ (1.6%) and 35 cm² of floor (9%)</strong>. That floor area is low down, where 7B sits, so it is useful, but it is modest.</p>
+  <p class="note">The pocket volumes are estimates. They have not been modelled in CAD.</p>
+
+  <h3>Where the vibration benefit really comes from</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Source</th><th>Effect</th><th>Needs chamfers?</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>35° spring lean</td>
+        <td>Mars T(14 Hz) 0.300 (pass) against 0.318 for vertical springs (fail), at shear ratio 1.2. Earth roll T(10 Hz) 0.90 against 1.32 at ratio 0.5. At ratio 0.5, a realistic coil, vertical springs isolate translation slightly better: 0.278 against 0.299.</td>
+        <td><span class="pill good">No</span></td>
+      </tr>
+      <tr>
+        <td>Corner position, ±135 mm</td>
+        <td>Widest spacing gives slightly less static tilt (0.61° against 0.63° at ±80 mm), which is negligible. It is also the cause of pitch amplification.</td>
+        <td><span class="pill warn">Yes</span></td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <figure>
+    <div class="chart">
+      <svg viewBox="0 0 640 270" role="img" aria-label="Pitch transmissibility at 14 Hz against mount position. At ±135 mm: Earth 1.03, Mars 1.35. At ±100 mm: Earth 0.38, Mars 0.45. At ±80 mm: Earth 0.20, Mars 0.23.">
+        <!-- y scale: 0 at y=220, 1.5 at y=20 => 133.33 px per unit -->
+        <g stroke="var(--line)" stroke-width="1">
+          <line x1="70" y1="220" x2="620" y2="220"/>
+          <line x1="70" y1="153.3" x2="620" y2="153.3" stroke-dasharray="2 4"/>
+          <line x1="70" y1="86.7" x2="620" y2="86.7" stroke-dasharray="2 4"/>
+          <line x1="70" y1="20" x2="620" y2="20" stroke-dasharray="2 4"/>
+        </g>
+        <text x="60" y="224" text-anchor="end">0</text>
+        <text x="60" y="157.3" text-anchor="end">0.5</text>
+        <text x="60" y="90.7" text-anchor="end">1.0</text>
+        <text x="60" y="24" text-anchor="end">1.5</text>
+        <!-- T = 1 amplification line -->
+        <line x1="70" y1="86.7" x2="620" y2="86.7" stroke="var(--bad)" stroke-width="1.5"/>
+        <text x="618" y="80" text-anchor="end" fill="var(--bad)">T = 1, amplifies above</text>
+        <!-- groups centred at 160, 345, 530; bar width 50 -->
+        <g>
+          <rect x="108" y="82.7" width="50" height="137.3" fill="var(--accent)"/>
+          <rect x="162" y="40" width="50" height="180" fill="var(--warn)"/>
+          <text class="lbl" x="133" y="76" text-anchor="middle">1.03</text>
+          <text class="lbl" x="187" y="34" text-anchor="middle">1.35</text>
+          <text class="lbl" x="160" y="242" text-anchor="middle">±135 mm (corners, current)</text>
+        </g>
+        <g>
+          <rect x="293" y="169.3" width="50" height="50.7" fill="var(--accent)"/>
+          <rect x="347" y="160" width="50" height="60" fill="var(--warn)"/>
+          <text class="lbl" x="318" y="163" text-anchor="middle">0.38</text>
+          <text class="lbl" x="372" y="154" text-anchor="middle">0.45</text>
+          <text class="lbl" x="345" y="242" text-anchor="middle">±100 mm</text>
+        </g>
+        <g>
+          <rect x="478" y="193.3" width="50" height="26.7" fill="var(--accent)"/>
+          <rect x="532" y="189.3" width="50" height="30.7" fill="var(--warn)"/>
+          <text class="lbl" x="503" y="187" text-anchor="middle">0.20</text>
+          <text class="lbl" x="557" y="183" text-anchor="middle">0.23</text>
+          <text class="lbl" x="530" y="242" text-anchor="middle">±80 mm</text>
+        </g>
+        <text x="345" y="264" text-anchor="middle">Fore-aft mount position</text>
+      </svg>
+    </div>
+    <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>Earth</span><span><span class="sw" style="background:var(--warn)"></span>Mars</span></div>
+    <figcaption>Pitch transmissibility at 14 Hz against fore-aft mount position, from the rocking study. Moving the mounts inboard is the only change found that fixes pitch, and every other check still passes at ±100 and ±80 mm.</figcaption>
+  </figure>
+
+  <h3>Costs and benefits of the corner layout</h3>
+  <ul class="plain">
+    <li><strong>Long brackets.</strong> The lower brackets exist only because the pins are at the corners. They cantilever 60–80 mm from the chassis tabs (|z| 72–88) out to z ≈ 146, and they caused the crossbar-protrusion problem. At ±100 mm the lower seats sit right beside those tabs.</li>
+    <li><strong>Fabrication and sealing.</strong> Each corner is a compound-angle cut (35° lean, 50° in plan) closed by a plate with doublers: about 150 mm of sealed seam per corner against an IP6X requirement. The −z plates are notched, so there are 2–4 different plate shapes.</li>
+    <li><strong>One real advantage.</strong> The spring sits fully outside the sealed shell on a flat seat square to its axis, and is easy to reach for assembly and inspection. A pocket also keeps the spring outside the seal, but a deep cup is harder to make than a flat plate.</li>
+  </ul>
+
+  <h3>The chamfers are one answer to a tradeoff every layout faces</h3>
+  <p>The case against the chamfers is about where they put the mounts, not the chamfers themselves. Whatever corner shape the supergroup picks, isolating the box means making the same tradeoffs:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>What isolation needs</th><th>How the chamfers pay for it</th><th>How the alternatives pay for it</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Space for four soft springs, each about 22 mm across, inside an envelope with 5 mm below the crossbar, 8–9 mm to the tracks and 0.4 mm spare in length</td>
+        <td>About 65 cm³ cut from the corners, with the springs fully outside the seal</td>
+        <td>Pockets cost about 40 cm³ of the same low-level space. Raising the box costs height and clearance, as the fork showed (pins 11.1 mm higher, Earth gap 4.17 → 2.10 mm). Brackets cost mass and protrude below the crossbar.</td>
+      </tr>
+      <tr>
+        <td>Room for the box to move: about 8 mm of drop plus a 1 mm minimum gap</td>
+        <td>Same for every layout</td>
+        <td>Same for every layout</td>
+      </tr>
+      <tr>
+        <td>Mount spacing: wide spacing resists static tilt, close spacing stops pitch rocking</td>
+        <td>Widest spacing (±135 mm): least tilt, worst pitch</td>
+        <td>Inboard (±80–100 mm): fixes pitch, slightly more tilt (0.63° against 0.61°), springs sit nearer 7B</td>
+      </tr>
+      <tr>
+        <td>A spring lean for shear and roll isolation</td>
+        <td>35° lean built into the corner plates</td>
+        <td>The same lean inside an inclined pocket</td>
+      </tr>
+      <tr>
+        <td>Sealing (IP6X)</td>
+        <td>About 150 mm of compound-angle seam per corner</td>
+        <td>A pocket is also a sealed recess, with its own seams or a formed cup</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p>The volume saved by switching to square corners is small, because the springs still need somewhere to go, so volume is not a strong reason to drop the chamfers. Going without isolation keeps all the volume, but then the box takes the chassis vibration directly: off-the-shelf rubber mounts are 5–50× too stiff to meet the 0.30 target. The decision that matters is mount position. If the supergroup keeps the chamfers, it should accept and plan for pitch amplification at about 14 Hz. If it wants pitch fixed, the mounts have to move inboard, and then the chamfers no longer have a job to do.</p>
+
+  <div class="callout">
+    <strong>Proposed alternative to test against the chamfers</strong>
+    <p>This is the other side of the same tradeoff, not a fix for a flawed design. It is worth building only if the supergroup decides pitch rocking has to go.</p>
+    <ul class="plain">
+      <li>Square corners, mounts at about ±100 mm in shallow inclined pockets on the lower side edges.</li>
+      <li>Keep the 35° lean, which is what earns the translation and roll benefit.</li>
+      <li>Lower seats on short brackets at the existing side-plate tabs. The chassis-side pins land at about ±111 mm, 17 mm clear of the crossbeams at |x| ≤ 94 mm.</li>
+    </ul>
+    <p>This fixes pitch, removes the long brackets, takes the crossbar limit off the table, and returns some floor area to 7B.</p>
+  </div>
+</section>
+
+<section id="leaf-option">
+  <h2>Option C: keep the chamfers and add inboard leaf springs</h2>
+  <p>The idea: keep the chamfered corners and their leaning springs, and add compact springs closer to the centre to stop the pitch rocking, without taking space from 7B. This section tests that idea in the model and against the space actually available in the fork CAD.</p>
+  <p class="note">All figures in this section are for the raised-mount fork at its own design point (damping 0.04). At that point, corner-only pitch transmissibility at 14 Hz is <span class="mono">1.23</span> on Earth and <span class="mono">1.62</span> on Mars. The pitch chart above is from the rocking study on the original Integration 01 at damping 0.08 (1.03 / 1.35), which is why its numbers are lower.</p>
+
+  <h3>Adding springs on top of the corners makes rocking worse</h3>
+  <p>Pitch rocking at 14 Hz is amplified because the pitch mode sits too close to 14 Hz. Every spring added in parallel raises the stiffness, and so the frequency, of every mode, including pitch. The fix is to <em>move</em> stiffness inboard, not add it.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Case (4 inboard coils at ±80 mm, ±50 mm)</th><th class="num">Pitch T at 14 Hz<br>Earth / Mars</th><th class="num">Worst translation T at 14 Hz<br>Earth / Mars</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Corners only (fork today)</td><td class="num">1.23 / 1.62</td><td class="num">0.25 / 0.30</td><td><span class="pill warn">Pitch amplified</span></td></tr>
+      <tr><td>Corners unchanged + inboard springs at the same rate</td><td class="num">2.67 / 3.18</td><td class="num">0.77 / 0.81</td><td><span class="pill bad">Worse everywhere</span></td></tr>
+      <tr><td>Corners unchanged + inboard springs at ⅓ rate</td><td class="num">1.57 / 1.98</td><td class="num">0.38 / 0.43</td><td><span class="pill bad">Worse everywhere</span></td></tr>
+      <tr><td>Same total stiffness: corners 50%, inboard 50%</td><td class="num">0.55 / 0.65</td><td class="num">0.27 / 0.29</td><td><span class="pill good">Works</span></td></tr>
+      <tr><td>Same total stiffness: corners 30%, inboard 70%</td><td class="num">0.39 / 0.44</td><td class="num">0.27 / 0.28</td><td><span class="pill good">Works</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>So the corner springs would have to be re-specified at 30–50% of their current rate, with the inboard springs carrying the rest of the weight. They would no longer be "additional": they would become the main support.</p>
+
+  <h3>The only inboard space is 11 mm high</h3>
+  <p>The crossbars pass through tunnels in the box floor at about ±80 mm fore-aft, the stations that fix pitch. Measured in the fork CAD:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Dimension (Fusion, at rest)</th><th class="num">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Crossbar top</td><td class="num">43.3 mm</td></tr>
+      <tr><td>Tunnel roof underside (same along the whole crossbar)</td><td class="num">54.3 mm</td></tr>
+      <tr><td>Vertical gap at rest</td><td class="num">11.0 mm</td></tr>
+      <tr><td>Vertical gap at full 8 mm drop</td><td class="num">3.0 mm</td></tr>
+      <tr><td>Tunnel roof thickness</td><td class="num">1.6 mm</td></tr>
+      <tr><td>7B carrier plates above the tunnel roof</td><td class="num">2.6 mm</td></tr>
+      <tr><td>Tunnel wall to crossbar, fore and aft</td><td class="num">5.0 mm</td></tr>
+      <tr><td>Crossbar top width (fore-aft)</td><td class="num">28 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p>A coil spring needs at least 17 mm here (about 4 mm solid, 5 mm static squash and 8 mm travel), and the tunnel can't be deepened without cutting into 7B. A thin leaf has almost no solid height, so it is the only spring type that fits without touching 7B.</p>
+
+  <h3>The leaf concept: a bow spring in each crossbar tunnel</h3>
+  <figure>
+    <div class="chart">
+      <svg viewBox="0 0 640 230" role="img" aria-label="Side view along the crossbar: a curved steel leaf fixed to the tunnel roof at both ends by sliding clips, pressing on the crossbar at its centre through a PTFE pad.">
+        <rect x="20" y="20" width="600" height="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/>
+        <text x="24" y="14">Tunnel roof (part of the sealed shell)</text>
+        <rect x="60" y="150" width="520" height="44" fill="var(--line)"/>
+        <text x="320" y="178" text-anchor="middle" class="lbl">Crossbar (fixed to chassis)</text>
+        <line x1="20" y1="118" x2="620" y2="118" stroke="var(--bad)" stroke-width="1.2" stroke-dasharray="6 5"/>
+        <text x="616" y="112" text-anchor="end" fill="var(--bad)">roof at full 8 mm drop: 3 mm above crossbar</text>
+        <path d="M100,38 Q320,266 540,38" fill="none" stroke="var(--fg)" stroke-width="3"/>
+        <rect x="88" y="34" width="26" height="8" fill="var(--muted)"/>
+        <rect x="526" y="34" width="26" height="8" fill="var(--muted)"/>
+        <rect x="304" y="145" width="32" height="6" fill="var(--warn)"/>
+        <text x="24" y="60">sliding end clip</text>
+        <text x="616" y="60" text-anchor="end">sliding end clip</text>
+        <text x="346" y="142">PTFE pad</text>
+        <text x="320" y="218" text-anchor="middle">Vertical scale exaggerated about 3×</text>
+      </svg>
+    </div>
+    <figcaption>One bow per crossbar, on the rover's centreline. The ends slide in clips so the bow can flatten without snapping through, and the centre presses on the crossbar through a low-friction pad.</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Sizing (one bow per crossbar)</th><th class="num">50 / 50 split</th><th class="num">30 / 70 split</th></tr></thead>
+    <tbody>
+      <tr><td>Stiffness per bow</td><td class="num">1.67 N/mm</td><td class="num">2.34 N/mm</td></tr>
+      <tr><td>Load per bow, Earth / Mars</td><td class="num">9.6 / 3.6 N</td><td class="num">13.4 / 5.1 N</td></tr>
+      <tr><td>Static deflection, Earth / Mars</td><td class="num">5.7 / 2.2 mm</td><td class="num">5.7 / 2.2 mm</td></tr>
+      <tr><td>Deflection at full drop (Earth)</td><td class="num">13.7 mm</td><td class="num">13.7 mm</td></tr>
+      <tr><td>Free camber below the roof</td><td class="num">16.7 mm</td><td class="num">16.7 mm</td></tr>
+      <tr><td>Strip: span × width × thickness, spring steel</td><td class="num">140 × 17 × 0.7 mm</td><td class="num">140 × 23 × 0.7 mm</td></tr>
+      <tr><td>Bending stress, static Earth / full drop</td><td class="num">246 / 589 MPa</td><td class="num">246 / 589 MPa</td></tr>
+      <tr><td>Mass per bow (strip only)</td><td class="num">13 g</td><td class="num">18 g</td></tr>
+      <tr><td>Corner spring rate (re-specified)</td><td class="num">≈ 0.78 N/mm</td><td class="num">≈ 0.47 N/mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Simply supported strip, centre load, small-deflection theory: k = 4Ebt³/L³ and σ = 6Eδt/L², with E = 200 GPa. A 13.7 mm deflection on a 140 mm span is beyond the small-deflection range, so treat these as first estimates. Hardened spring steel (UTS about 1500 MPa) covers the 589 MPa peak.</p>
+
+  <h3>What the model says about the bow</h3>
+  <p>A bow that slides on the crossbar pushes only vertically: it adds no sideways or fore-aft stiffness. I modelled it that way (two vertical-only springs at ±80 mm on the centreline), keeping the total vertical stiffness the same.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Corner share of stiffness</th><th class="num">Pitch T at 14 Hz<br>Earth / Mars</th><th class="num">Worst translation T at 14 Hz</th><th class="num">Lowest mode</th><th class="num">Fore-aft stiffness</th><th class="num">Sway per 10° slope (Earth)</th></tr></thead>
+    <tbody>
+      <tr><td>100% (fork today)</td><td class="num">1.23 / 1.62</td><td class="num">0.25 / 0.30</td><td class="num">5.9 Hz</td><td class="num">5780 N/m</td><td class="num">1.2 mm</td></tr>
+      <tr><td>50%, two bows</td><td class="num">0.57 / 0.67</td><td class="num">0.26 / 0.28</td><td class="num">3.7 Hz</td><td class="num">2134 N/m</td><td class="num">3.1 mm</td></tr>
+      <tr><td>30%, two bows</td><td class="num">0.41 / 0.47</td><td class="num">0.26 / 0.28</td><td class="num">1.5 Hz</td><td class="num">677 N/m</td><td class="num">9.8 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p>The bows fix pitch as well as inboard coils would, but the corner springs are now the only thing holding the box horizontally. Softening them makes the whole box loose, which shows up as very low sideways and fore-aft modes.</p>
+
+  <h3>Problems with the leaf concept</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Issue</th><th>Detail</th><th>Severity</th></tr></thead>
+    <tbody>
+      <tr><td>Sway on slopes</td><td>The tightest gap is 4.1 mm fore-aft at the rear of the shell. With a 30% corner share the box reaches it on about a 4° slope (Earth). With a 50% share, about 13°. The rover's slope requirement decides whether 50% is enough.</td><td><span class="pill bad">Could rule it out</span></td></tr>
+      <tr><td>Friction at the sliding contact</td><td>With PTFE on steel (μ 0.05–0.10), the bows stick until the box accelerates sideways by more than about 0.035–0.07 g on Earth and 0.013–0.026 g on Mars. Below that, they grip the crossbar and horizontal isolation is lost. Above it, the contact slips in jerks (stick-slip). The linear model can't represent either.</td><td><span class="pill bad">Could rule it out</span></td></tr>
+      <tr><td>Fixed ends instead of sliding</td><td>A leaf fixed at both ends is very stiff in its own plane. The earlier leaf study showed that locks the box (T ≈ 1).</td><td><span class="pill bad">Not an alternative</span></td></tr>
+      <tr><td>Losing contact</td><td>The bow lifts off if the box rises more than 5.7 mm (Earth) or 2.2 mm (Mars) relative to the crossbar, then hits again on return. Mars has little margin.</td><td><span class="pill warn">Needs checking</span></td></tr>
+      <tr><td>Height at full drop</td><td>3 mm remain for the flattened bow, pad and clips, with a 1 mm minimum gap. That leaves about 2 mm of hardware height.</td><td><span class="pill warn">Tight</span></td></tr>
+      <tr><td>Load sharing</td><td>The box now rests on six supports. A 0.5 mm height error shifts about 0.8–1.2 N between bows and corners (9% of a bow's load), so the bows need shimming at assembly.</td><td><span class="pill warn">Manageable</span></td></tr>
+      <tr><td>Sealing</td><td>The clips mount on the tunnel roof, which is part of the sealed shell. They need bonded or welded studs, not through-holes.</td><td><span class="pill warn">Manageable</span></td></tr>
+      <tr><td>Corner springs</td><td>The corner springs must be re-specified at 30–50% of their rate. The 35° chamfer angle can stay.</td><td><span class="pill warn">Rework</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>In its favour:</strong> it keeps the chamfers and their look, takes nothing from 7B, uses cheap parts (a laser-cut, formed strip and two clips per crossbar, about 40–60 g in total), and in the linear model fixes pitch as well as moving the springs inboard does.</p>
+
+  <div class="callout">
+    <strong>Verdict on option C</strong>
+    <p>It is the only way found to keep the chamfers and still fix pitch without touching 7B, but it works only as a compromise. A 50 / 50 split takes pitch from amplified (1.23 / 1.62) to filtered (0.57 / 0.67). The cost is a looser box that uses most of the 4.1 mm fore-aft gap on a 10° slope, and a sliding contact whose friction the model can't capture. It is worth pursuing only if keeping the chamfers is a firm requirement. The next step would then be a bench test of one bow on a crossbar offcut, measuring stiffness, friction and stick-slip under shaking, before any further CAD.</p>
+  </div>
+  <p class="note">Not checked for option C: the CAD-mesh clearance check, the rover's slope requirement, nonlinear friction and lift-off in a time simulation, large-deflection behaviour of the bow, and the 7C payload. Model script: <code>runHybrid.m</code> (inboard coils). The two-bow cases were run with the same engine and vertical-only springs.</p>
+</section>
+
+<section>
+  <h2>Fork against the original Integration 01</h2>
+  <p>Both run through the same model with the transmissibility criterion. The best damping ratio is the one giving the widest stiffness window.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Result</th><th class="num">Original (v8)</th><th class="num">Fork</th></tr></thead>
+    <tbody>
+      <tr><td>Best damping ratio ζ</td><td class="num">0.08</td><td class="num">0.04</td></tr>
+      <tr><td>Axial stiffness kA (N/m)</td><td class="num">1487.7</td><td class="num">1568.4</td></tr>
+      <tr><td>Shear stiffness kS (N/m)</td><td class="num">1787.0</td><td class="num">1883.8</td></tr>
+      <tr><td>Feasible kA window (N/m)</td><td class="num">480–1488</td><td class="num">440–1568</td></tr>
+      <tr><td>Minimum gap, Earth</td><td class="num">4.17 mm</td><td class="num">2.10 mm</td></tr>
+      <tr><td>Minimum gap, Mars</td><td class="num">4.14 mm</td><td class="num">3.32 mm</td></tr>
+      <tr><td>T at 14 Hz, Earth / Mars (limit 0.30)</td><td class="num">0.252 / 0.300</td><td class="num">0.253 / 0.300</td></tr>
+      <tr><td>Damping ratios that pass</td><td class="num">all</td><td class="num">all but ζ 0.02 (gap 0.90 mm)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Isolation is unchanged. The fork costs clearance: the pins are 11.1 mm higher, so the box has less room to move. At ζ 0.08 the fork's gap recovers to 3.25 mm with window 480–1520 N/m.</p>
+</section>
+
+<section>
+  <h2>Whole design status</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Area</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Isolation concept (coil spring + damper)</td><td><span class="pill good">Sound</span></td><td>Off-the-shelf rubber mounts are 5–50× too stiff.</td></tr>
+      <tr><td>Translational isolation</td><td><span class="pill good">Passes</span></td><td>Mars sits exactly on the 0.30 limit at 14 Hz.</td></tr>
+      <tr><td>Pitch rocking</td><td><span class="pill bad">Fails</span></td><td>T &gt; 1 at 14 Hz with corner mounts. Fixed by moving the mounts inboard, not yet adopted.</td></tr>
+      <tr><td>Crossbar protrusion (≤ 5 mm)</td><td><span class="pill good">Met</span></td><td>Brackets trimmed to 4.5 mm below the crossbar; the box at full 8 mm drop reaches 3.72 mm. Trim is in the fork and not yet saved.</td></tr>
+      <tr><td>Clearance</td><td><span class="pill good">Passes</span></td><td>2.1–4.2 mm depending on damping.</td></tr>
+      <tr><td>Spring hardware</td><td><span class="pill bad">Wrong rate</span></td><td>The CAD coil (1.5 mm wire, about 2 active coils) gives about 8.2 N/mm against the 1.49 N/mm needed. 1.0 mm wire with 2 active coils gives 1.46 N/mm, at about 900 MPa shear stress at full drop (allowable about 1000 MPa).</td></tr>
+      <tr><td>Damper</td><td><span class="pill bad">Not designed</span></td><td>The model needs ζ 0.04–0.08.</td></tr>
+      <tr><td>CAD materials</td><td><span class="pill warn">Default steel</span></td><td>Reads 4.67 kg instead of 3.91 kg.</td></tr>
+      <tr><td>Chopped corners</td><td><span class="pill warn">Valid, with a tradeoff</span></td><td>One valid way of making space for the springs. Square corners would need pockets instead. The open question is mount position: the corners give the widest stance, but pitch rocking is worst there.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div class="card">
+      <h3>Isolator set, Fermi estimate</h3>
+      <p>Mass about 0.13–0.15 kg in realistic materials (0.35 kg if all steel). Cost about £40–60 for a prototype, £200–450 outsourced.</p>
+    </div>
+    <div class="card">
+      <h3>Not checked yet</h3>
+      <ul class="plain">
+        <li>Pocket geometry in CAD</li>
+        <li>±100 mm pocket against the crossbeam tunnels</li>
+        <li>The 2 kg 7C payload case. Every result here is without it, and runs with it crashed in the clearance check. A hand estimate gives about 13 mm of Earth sag, beyond the 8 mm travel, so the payload case could drive spring selection.</li>
+        <li>Time-domain clearance check</li>
+        <li>The 1.2 shear ratio that the Mars lean benefit relies on</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <code>studies/2026-11-28_raised_mount/logs/</code> (forkiso_staged, v8_staged), <code>studies/2026-11-27_rocking/logs/</code> (layout, angle), and measurements taken in the Fusion fork.</span>
+  <span>Vibration figures come from the Rover_Vibration_Model lumped-parameter model, not from test.</span>
+</footer>
+
+</div>

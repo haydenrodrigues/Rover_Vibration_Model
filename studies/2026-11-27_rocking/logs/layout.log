@@ -1,0 +1,97 @@
+RES cad_chamfer  payload 0 ratio 1.2 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [5.23 5.87 6.09 7.92 9.61 10.22] | Troll [0.55 0.23 0.07] Tpitch [3.2 1.03 0.23] | Tworst [0.632 0.252 0.077] | rot 0.61 | gap 4.18 | comp 7.97 | gates 1
+RES   Mars  modes [5.38 6.01 6.5 8.82 10.36 11.12] | Troll [0.7 0.27 0.08] Tpitch [2.65 1.35 0.26] | Tworst [0.777 0.3 0.087] | rot 0.64 | gap 4.14 | comp 4.65 | gates 1
+{Array indices must be positive integers or logical values.
+
+Error in meshClearance>witnessAt (line 355)
+w.movingTri = run.movingTri(p);
+              ^^^^^^^^^^^^^^^^
+Error in meshClearance (line 92)
+gap.staticWitness = witnessAt(run,1,T,t);
+                    ^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>timeResponse (line 622)
+        gap = meshClearance(cad,T,tr);
+              ^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>runCases (line 464)
+        c = timeResponse(c,geo,mounts,in,motion,cad,stride);
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign (line 76)
+cases = runCases(geo,mounts,spec,in,motion,cad,1);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in runLayout (line 12)
+d = computeDesign(in);
+    ^^^^^^^^^^^^^^^^^
+} 
+CRASH cad_chamfer payload 1 ratio 1.2
+RES cad_x100     payload 0 ratio 1.2 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [5.23 5.75 6.09 7.22 7.62 8.14] | Troll [0.57 0.23 0.07] Tpitch [1.08 0.38 0.11] | Tworst [0.61 0.251 0.077] | rot 0.62 | gap 4.15 | comp 8.00 | gates 1
+RES   Mars  modes [5.38 5.82 6.5 7.85 8.4 9.05] | Troll [0.75 0.27 0.08] Tpitch [1.49 0.45 0.12] | Tworst [0.766 0.294 0.087] | rot 0.69 | gap 4.08 | comp 4.67 | gates 1
+RES cad_x100     payload 1 ratio 1.2 | mass 5.91 kg CGz 91.5 mm
+RES   Earth modes [2.69 3.94 4.69 5.27 5.89 5.93] | Troll [0.03 0 0] Tpitch [0.3 0.14 0.05] | Tworst [0.322 0.149 0.054] | rot 0.32 | gap 3.76 | comp 12.85 | gates 1
+RES   Mars  modes [3.04 4.03 5.3 6.24 6.97 7.03] | Troll [0.04 0.01 0.01] Tpitch [0.45 0.19 0.06] | Tworst [0.469 0.188 0.061] | rot 0.48 | gap 4.06 | comp 7.25 | gates 1
+RES cad_x80      payload 0 ratio 1.2 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [5.23 5.33 6.09 6.14 6.54 8.05] | Troll [0.57 0.23 0.07] Tpitch [0.45 0.2 0.06] | Tworst [0.606 0.25 0.077] | rot 0.63 | gap 4.02 | comp 8.07 | gates 1
+RES   Mars  modes [5.37 5.42 6.5 6.68 7.21 8.97] | Troll [0.75 0.27 0.08] Tpitch [0.55 0.23 0.07] | Tworst [0.751 0.293 0.087] | rot 0.75 | gap 3.99 | comp 4.72 | gates 1
+RES cad_x80      payload 1 ratio 1.2 | mass 5.91 kg CGz 91.5 mm
+RES   Earth modes [2.67 3.34 4.47 4.63 5.48 5.86] | Troll [0.03 0 0] Tpitch [0.13 0.07 0.03] | Tworst [0.323 0.149 0.054] | rot 0.32 | gap 3.64 | comp 13.14 | gates 1
+RES   Mars  modes [3.04 3.54 5.28 5.29 6.3 7] | Troll [0.05 0.01 0.01] Tpitch [0.18 0.09 0.03] | Tworst [0.47 0.188 0.061] | rot 0.46 | gap 3.93 | comp 7.36 | gates 1
+RES cad_chamfer  payload 0 ratio 0.5 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [3 3.04 4.41 5.31 5.55 8.55] | Troll [0.58 0.25 0.08] Tpitch [2.39 0.7 0.19] | Tworst [0.453 0.188 0.061] | rot 0.33 | gap 4.22 | comp 7.97 | gates 1
+RES   Mars  modes [3.99 4.01 5.86 6.1 6.86 9.61] | Troll [0.84 0.32 0.09] Tpitch [3.6 0.96 0.22] | Tworst [0.549 0.228 0.071] | rot 0.30 | gap 4.29 | comp 3.77 | gates 1
+{Error using computeDesign>loadedEquilibrium (line 736)
+Could not find a loaded equilibrium. Check the mount geometry and stiffness.
+
+Error in computeDesign>analyseCase (line 490)
+[p,R,eq] = loadedEquilibrium(geo.cg,mounts,fg);
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>runCases (line 462)
+    c = analyseCase(geo,mounts,spec,in,j,stride > 0);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign (line 76)
+cases = runCases(geo,mounts,spec,in,motion,cad,1);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in runLayout (line 12)
+d = computeDesign(in);
+    ^^^^^^^^^^^^^^^^^
+} 
+CRASH cad_chamfer payload 1 ratio 0.5
+RES cad_x100     payload 0 ratio 0.5 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [2.95 2.97 3.27 5.3 5.52 6.3] | Troll [0.58 0.25 0.08] Tpitch [0.75 0.3 0.09] | Tworst [0.408 0.183 0.06] | rot 0.32 | gap 4.14 | comp 8.01 | gates 1
+RES   Mars  modes [4.01 4.01 4.71 5.86 6.75 7.05] | Troll [0.84 0.32 0.09] Tpitch [1.05 0.38 0.11] | Tworst [0.535 0.227 0.071] | rot 0.23 | gap 4.29 | comp 3.79 | gates 1
+{Error using computeDesign>loadedEquilibrium (line 736)
+Could not find a loaded equilibrium. Check the mount geometry and stiffness.
+
+Error in computeDesign>analyseCase (line 490)
+[p,R,eq] = loadedEquilibrium(geo.cg,mounts,fg);
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>runCases (line 462)
+    c = analyseCase(geo,mounts,spec,in,j,stride > 0);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign (line 76)
+cases = runCases(geo,mounts,spec,in,motion,cad,1);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in runLayout (line 12)
+d = computeDesign(in);
+    ^^^^^^^^^^^^^^^^^
+} 
+CRASH cad_x100 payload 1 ratio 0.5
+RES cad_x80      payload 0 ratio 0.5 | mass 3.91 kg CGz 65.5 mm
+RES   Earth modes [2.52 2.86 3.09 5.06 5.35 5.52] | Troll [0.57 0.25 0.08] Tpitch [0.39 0.18 0.06] | Tworst [0.406 0.182 0.06] | rot 0.35 | gap 4.06 | comp 8.08 | gates 1
+RES   Mars  modes [3.91 4.02 4.05 5.55 5.88 6.77] | Troll [0.83 0.32 0.09] Tpitch [0.5 0.22 0.07] | Tworst [0.535 0.227 0.071] | rot 0.26 | gap 4.30 | comp 3.83 | gates 1
+{Error using computeDesign>loadedEquilibrium (line 736)
+Could not find a loaded equilibrium. Check the mount geometry and stiffness.
+
+Error in computeDesign>analyseCase (line 490)
+[p,R,eq] = loadedEquilibrium(geo.cg,mounts,fg);
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>runCases (line 462)
+    c = analyseCase(geo,mounts,spec,in,j,stride > 0);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign (line 76)
+cases = runCases(geo,mounts,spec,in,motion,cad,1);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in runLayout (line 12)
+d = computeDesign(in);
+    ^^^^^^^^^^^^^^^^^
+} 
+CRASH cad_x80 payload 1 ratio 0.5

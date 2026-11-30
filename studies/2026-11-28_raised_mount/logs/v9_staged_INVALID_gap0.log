@@ -1,0 +1,5 @@
+STAGED cad_v9 | 11 zeta candidates | start 17:53:58
+STAGED zeta 0.02 |  500.3 s | kA 1739.0 kS 1602.7 | gates 0 | window [NaN 1739] | minGap 0.00 mm
+STAGED zeta 0.04 |  403.7 s | kA 1723.3 kS 1588.2 | gates 0 | window [NaN 1723] | minGap 0.00 mm
+STAGED zeta 0.06 |  357.0 s | kA 1512.2 kS 1816.4 | gates 0 | window [NaN 1512] | minGap 0.00 mm
+STAGED zeta 0.08 |  308.0 s | kA 1487.7 kS 1787.0 | gates 0 | window [NaN 1488] | minGap 0.00 mm

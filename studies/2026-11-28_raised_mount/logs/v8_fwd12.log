@@ -1,0 +1,17 @@
+FORK cad_v8 ratio 1.2 solve 0 | mass 3.905 kg CG [1.68 -0.79 65.47] mm | k axial 1487.7 shear 1785.2 zeta 0.08
+FORK Earth comp [7.97 7.91 7.8 7.76] mm (dyn [1.74 1.15 0.73 0.77]) | gap 4.18 mm static 4.96 | rot 0.61 | gates [true true true true true true]
+FORK   mode 1   5.23 Hz  y 80%, roll 20%
+FORK   mode 2   5.87 Hz  x 99%
+FORK   mode 3   6.09 Hz  z 100%
+FORK   mode 4   7.92 Hz  roll 75%, y 20%
+FORK   mode 5   9.61 Hz  yaw 95%
+FORK   mode 6  10.22 Hz  pitch 99%
+FORK   T 10/14/25: worst [0.632 0.252 0.077] | x [0.56 0.22 0.07] y [0.45 0.18 0.06] z [0.61 0.25 0.08] | roll [0.55 0.23 0.07] pitch [3.2 1.03 0.23] yaw [3.03 0.89 0.22]
+FORK Mars comp [4.65 4.62 4.57 4.56] mm (dyn [1.89 1.35 0.73 0.84]) | gap 4.14 mm static 4.96 | rot 0.64 | gates [true true true true true true]
+FORK   mode 1   5.38 Hz  y 81%, roll 19%
+FORK   mode 2   6.01 Hz  x 98%
+FORK   mode 3   6.50 Hz  z 100%
+FORK   mode 4   8.82 Hz  roll 75%, y 18%
+FORK   mode 5  10.36 Hz  yaw 94%
+FORK   mode 6  11.12 Hz  pitch 98%
+FORK   T 10/14/25: worst [0.777 0.3 0.087] | x [0.61 0.24 0.07] y [0.54 0.19 0.06] z [0.75 0.29 0.09] | roll [0.7 0.27 0.08] pitch [2.65 1.35 0.26] yaw [3.46 1.14 0.25]

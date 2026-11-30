@@ -1,0 +1,58 @@
+RES ang  0 ratio 1.2 Earth ka   1586 | modes [5.52 6.19 6.41 8.71 10.48 11] | rock modes [8.71 11] Hz (share [0.76 0.98]) | Troll [0.759 0.287 0.081] Tpitch [2.947 1.34 0.257] | Tworst [0.755 0.29 0.085] | rot 0.67 deg | gap 4.12 | comp 6.14 | gates 1
+RES ang  0 ratio 1.2 Mars  ka   1586 | modes [5.81 6.41 6.66 9.09 11.06 11.31] | rock modes [9.09 11.06] Hz (share [0.72 0.96]) | Troll [0.564 0.247 0.074] Tpitch [2.771 1.334 0.255] | Tworst [0.869 0.318 0.09] | rot 0.83 deg | gap 4.01 | comp 2.32 | gates 0
+RES ang 10 ratio 1.2 Earth ka   1577 | modes [5.49 6.16 6.39 8.61 10.38 10.91] | rock modes [8.61 10.91] Hz (share [0.76 0.98]) | Troll [0.719 0.277 0.08] Tpitch [2.997 1.299 0.253] | Tworst [0.745 0.286 0.084] | rot 0.65 deg | gap 4.13 | comp 6.27 | gates 1
+RES ang 10 ratio 1.2 Mars  ka   1577 | modes [5.7 6.43 6.56 9.15 11.12 11.21] | rock modes [9.15 11.12] Hz (share [0.72 0.86]) | Troll [0.536 0.24 0.072] Tpitch [2.619 1.333 0.254] | Tworst [0.844 0.317 0.089] | rot 0.81 deg | gap 4.03 | comp 2.50 | gates 0
+RES ang 20 ratio 1.2 Earth ka   1550 | modes [5.42 6.08 6.32 8.42 10.16 10.73] | rock modes [8.42 10.73] Hz (share [0.76 0.99]) | Troll [0.667 0.264 0.077] Tpitch [3.095 1.221 0.246] | Tworst [0.716 0.277 0.082] | rot 0.64 deg | gap 4.15 | comp 6.68 | gates 1
+RES ang 20 ratio 1.2 Mars  ka   1550 | modes [5.57 6.37 6.47 9.12 10.96 11.2] | rock modes [9.12 11.2] Hz (share [0.73 0.96]) | Troll [0.578 0.248 0.074] Tpitch [2.545 1.351 0.256] | Tworst [0.811 0.312 0.088] | rot 0.77 deg | gap 4.09 | comp 3.05 | gates 0
+RES ang 30 ratio 1.2 Earth ka   1511 | modes [5.31 5.95 6.19 8.12 9.83 10.42] | rock modes [8.12 10.42] Hz (share [0.76 0.99]) | Troll [0.597 0.244 0.074] Tpitch [3.197 1.106 0.235] | Tworst [0.666 0.262 0.079] | rot 0.62 deg | gap 4.16 | comp 7.43 | gates 1
+RES ang 30 ratio 1.2 Mars  ka   1511 | modes [5.45 6.14 6.5 8.96 10.59 11.18] | rock modes [8.96 11.18] Hz (share [0.75 0.97]) | Troll [0.663 0.266 0.078] Tpitch [2.586 1.359 0.26] | Tworst [0.788 0.304 0.088] | rot 0.69 deg | gap 4.13 | comp 4.00 | gates 0
+RES ang 35 ratio 1.2 Earth ka   1488 | modes [5.23 5.88 6.09 7.92 9.61 10.22] | rock modes [7.92 10.22] Hz (share [0.76 0.99]) | Troll [0.554 0.232 0.072] Tpitch [3.204 1.035 0.228] | Tworst [0.633 0.252 0.077] | rot 0.61 deg | gap 4.17 | comp 7.97 | gates 1
+RES ang 35 ratio 1.2 Mars  ka   1488 | modes [5.39 6.01 6.5 8.82 10.36 11.12] | rock modes [8.82 11.12] Hz (share [0.76 0.98]) | Troll [0.705 0.275 0.08] Tpitch [2.653 1.347 0.261] | Tworst [0.778 0.3 0.087] | rot 0.64 deg | gap 4.14 | comp 4.65 | gates 1
+RES ang 40 ratio 1.2 Earth ka   1465 | modes [5.15 5.79 5.98 7.68 9.36 9.97] | rock modes [7.68 9.97] Hz (share [0.75 0.99]) | Troll [0.503 0.217 0.069] Tpitch [3.132 0.957 0.22] | Tworst [0.594 0.242 0.075] | rot 0.59 deg | gap 4.18 | comp 8.64 | gates 1
+RES ang 40 ratio 1.2 Mars  ka   1465 | modes [5.32 5.89 6.49 8.64 10.1 11.02] | rock modes [8.64 11.02] Hz (share [0.77 0.98]) | Troll [0.736 0.281 0.081] Tpitch [2.751 1.319 0.261] | Tworst [0.763 0.295 0.087] | rot 0.59 deg | gap 4.16 | comp 5.45 | gates 1
+RES ang 50 ratio 1.2 Earth ka   1420 | modes [4.93 5.6 5.66 7.05 8.71 9.27] | rock modes [7.05 9.27] Hz (share [0.72 1]) | Troll [0.38 0.178 0.062] Tpitch [2.58 0.776 0.199] | Tworst [0.502 0.216 0.07] | rot 0.56 deg | gap 4.21 | comp 10.60 | gates 1
+RES ang 50 ratio 1.2 Mars  ka   1420 | modes [5.19 5.61 6.38 8.1 9.44 10.64] | rock modes [8.1 10.64] Hz (share [0.79 0.99]) | Troll [0.736 0.28 0.083] Tpitch [3.015 1.204 0.255] | Tworst [0.71 0.279 0.085] | rot 0.51 deg | gap 4.20 | comp 7.65 | gates 1
+RES ang 60 ratio 1.2 Earth ka   1379 | modes [4.51 5.12 5.35 6.08 7.68 8.11] | rock modes [6.08 8.11] Hz (share [0.59 1]) | Troll [0.223 0.124 0.051] Tpitch [1.557 0.557 0.169] | Tworst [0.429 0.19 0.064] | rot 0.48 deg | gap 4.23 | comp 13.99 | gates 1
+RES ang 60 ratio 1.2 Mars  ka   1379 | modes [5 5.25 6.11 7.19 8.48 9.92] | rock modes [7.19 9.92] Hz (share [0.84 1]) | Troll [0.63 0.257 0.081] Tpitch [3.088 1.002 0.238] | Tworst [0.615 0.253 0.08] | rot 0.41 deg | gap 4.26 | comp 11.21 | gates 1
+RES ang 70 ratio 1.2 Earth ka   1348 | modes [2.46 3.93 4.67 4.78 5.42 5.58] | rock modes [2.46 5.58] Hz (share [0.92 0.81]) | Troll [0.079 0.067 0.04] Tpitch [0.565 0.295 0.128] | Tworst [0.358 0.166 0.058] | rot 0.16 deg | gap 4.24 | comp 20.89 | gates 1
+RES ang 70 ratio 1.2 Mars  ka   1348 | modes [4.41 4.59 5.49 5.62 6.68 8.7] | rock modes [5.49 8.7] Hz (share [0.93 0.96]) | Troll [0.469 0.216 0.076] Tpitch [2.228 0.744 0.212] | Tworst [0.503 0.217 0.073] | rot 0.23 deg | gap 4.30 | comp 17.87 | gates 1
+RES ang  0 ratio 0.5 Earth ka   1586 | modes [3.19 3.25 5.36 6.41 7.95 10.86] | rock modes [7.95 10.86] Hz (share [0.98 1]) | Troll [1.324 0.419 0.11] Tpitch [3.394 1.379 0.265] | Tworst [0.716 0.277 0.082] | rot 0.37 deg | gap 4.32 | comp 6.14 | gates 1
+RES ang  0 ratio 0.5 Mars  ka   1586 | modes [4 4.14 6.41 6.81 8.24 10.91] | rock modes [8.24 10.91] Hz (share [0.93 1]) | Troll [1.34 0.407 0.106] Tpitch [3.305 1.382 0.264] | Tworst [0.717 0.278 0.082] | rot 0.41 deg | gap 4.29 | comp 2.32 | gates 1
+RES ang 10 ratio 0.5 Earth ka   1610 | modes [3.34 3.34 5.36 6.39 7.59 10.64] | rock modes [7.59 10.64] Hz (share [0.99 1]) | Troll [1.23 0.413 0.111] Tpitch [3.73 1.331 0.264] | Tworst [0.708 0.275 0.082] | rot 0.34 deg | gap 4.31 | comp 6.14 | gates 1
+RES ang 10 ratio 0.5 Mars  ka   1610 | modes [4.12 4.21 6.43 6.81 8.06 10.82] | rock modes [8.06 10.82] Hz (share [0.92 1]) | Troll [1.308 0.411 0.108] Tpitch [3.488 1.379 0.267] | Tworst [0.722 0.279 0.083] | rot 0.38 deg | gap 4.28 | comp 2.37 | gates 1
+RES ang 20 ratio 0.5 Earth ka   1685 | modes [3.52 3.56 5.47 6.32 7.21 10.37] | rock modes [7.21 10.37] Hz (share [0.98 0.99]) | Troll [1.113 0.397 0.11] Tpitch [4.021 1.255 0.259] | Tworst [0.691 0.269 0.081] | rot 0.33 deg | gap 4.30 | comp 6.15 | gates 1
+RES ang 20 ratio 0.5 Mars  ka   1685 | modes [4.29 4.35 6.48 6.89 7.93 10.79] | rock modes [7.93 10.79] Hz (share [0.9 1]) | Troll [1.303 0.42 0.111] Tpitch [3.609 1.405 0.273] | Tworst [0.742 0.285 0.084] | rot 0.37 deg | gap 4.28 | comp 2.52 | gates 1
+RES ang 30 ratio 0.5 Earth ka   1813 | modes [3.79 3.86 5.69 6.19 6.82 10.04] | rock modes [6.82 10.04] Hz (share [0.93 0.97]) | Troll [0.977 0.367 0.104] Tpitch [4.145 1.15 0.249] | Tworst [0.674 0.261 0.078] | rot 0.37 deg | gap 4.29 | comp 6.19 | gates 1
+RES ang 30 ratio 0.5 Mars  ka   1813 | modes [4.54 4.55 6.55 7.03 7.85 10.8] | rock modes [7.85 10.8] Hz (share [0.83 0.99]) | Troll [1.306 0.429 0.115] Tpitch [3.69 1.446 0.281] | Tworst [0.772 0.294 0.086] | rot 0.37 deg | gap 4.27 | comp 2.79 | gates 1
+RES ang 35 ratio 0.5 Earth ka   1898 | modes [3.95 4.03 5.81 6.09 6.61 9.85] | rock modes [6.61 9.85] Hz (share [0.87 0.95]) | Troll [0.899 0.347 0.1] Tpitch [4.084 1.087 0.243] | Tworst [0.68 0.256 0.077] | rot 0.40 deg | gap 4.28 | comp 6.25 | gates 1
+RES ang 35 ratio 0.5 Mars  ka   1898 | modes [4.68 4.68 6.58 7.1 7.82 10.8] | rock modes [7.82 10.8] Hz (share [0.75 0.99]) | Troll [1.303 0.432 0.116] Tpitch [3.725 1.467 0.285] | Tworst [0.789 0.299 0.088] | rot 0.38 deg | gap 4.27 | comp 2.98 | gates 1
+RES ang 40 ratio 0.5 Earth ka   1999 | modes [4.13 4.21 5.92 5.98 6.43 9.64] | rock modes [6.43 9.64] Hz (share [0.7 0.93]) | Troll [0.815 0.323 0.095] Tpitch [3.903 1.016 0.234] | Tworst [0.713 0.253 0.076] | rot 0.43 deg | gap 4.27 | comp 6.34 | gates 1
+RES ang 40 ratio 0.5 Mars  ka   1999 | modes [4.81 4.84 6.61 7.16 7.8 10.8] | rock modes [7.8 10.8] Hz (share [0.63 0.98]) | Troll [1.291 0.433 0.117] Tpitch [3.764 1.482 0.288] | Tworst [0.805 0.304 0.089] | rot 0.39 deg | gap 4.26 | comp 3.22 | gates 0
+RES ang 50 ratio 0.5 Earth ka   2245 | modes [4.5 4.53 5.65 5.75 6.37 9.09] | rock modes [5.75 9.09] Hz (share [0.56 0.86]) | Troll [0.616 0.259 0.081] Tpitch [3.13 0.843 0.212] | Tworst [0.845 0.271 0.076] | rot 0.52 deg | gap 4.23 | comp 6.71 | gates 1
+RES ang 50 ratio 0.5 Mars  ka   2245 | modes [5.11 5.17 6.61 7.14 7.81 10.72] | rock modes [7.14 10.72] Hz (share [0.7 0.96]) | Troll [1.218 0.424 0.117] Tpitch [3.871 1.471 0.292] | Tworst [0.828 0.317 0.091] | rot 0.41 deg | gap 4.25 | comp 3.90 | gates 0
+RES ang 60 ratio 0.5 Earth ka   2538 | modes [4.1 4.78 5.14 5.55 6.34 8.27] | rock modes [4.1 8.27] Hz (share [0.88 0.71]) | Troll [0.367 0.17 0.061] Tpitch [1.955 0.618 0.179] | Tworst [0.934 0.309 0.086] | rot 0.39 deg | gap 4.16 | comp 7.61 | gates 0
+RES ang 60 ratio 0.5 Mars  ka   2538 | modes [5.31 5.42 6.5 6.81 7.74 10.45] | rock modes [6.81 10.45] Hz (share [0.83 0.92]) | Troll [1.051 0.388 0.111] Tpitch [4.017 1.358 0.284] | Tworst [0.871 0.346 0.092] | rot 0.47 deg | gap 4.24 | comp 5.06 | gates 0
+{Error using vertcat
+Requested 12673973312x1 (94.4GB) array exceeds maximum array size preference
+(16.0GB) and might cause MATLAB to become unresponsive.
+
+Error in meshClearance>candidatePairs (line 227)
+pairs.moving = vertcat(I{:},zeros(0,1));
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+Error in meshClearance (line 58)
+    pairs = candidatePairs(Vm,Fm,Vf,Ff,needed + 2e-3);
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>timeResponse (line 622)
+        gap = meshClearance(cad,T,tr);
+              ^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign>runCases (line 464)
+        c = timeResponse(c,geo,mounts,in,motion,cad,stride);
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in computeDesign (line 76)
+cases = runCases(geo,mounts,spec,in,motion,cad,1);
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in runAngle (line 11)
+d = computeDesign(in);
+    ^^^^^^^^^^^^^^^^^
+} 
+CRASH ang 70 ratio 0.5 exit 1

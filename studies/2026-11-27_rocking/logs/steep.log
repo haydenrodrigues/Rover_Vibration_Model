@@ -1,0 +1,170 @@
+STEEP ang 35 ratio 1.2 ka 1488 N/m
+STEEP Earth comp [8 7.9 7.8 7.8] mm | rot 0.61 | gates [true true true true true true]
+STEEP   mode 1   5.23 Hz  y 80%, roll 20%
+STEEP   mode 2   5.88 Hz  x 99%
+STEEP   mode 3   6.09 Hz  z 100%
+STEEP   mode 4   7.92 Hz  roll 75%, y 20%
+STEEP   mode 5   9.61 Hz  yaw 95%
+STEEP   mode 6  10.22 Hz  pitch 99%
+STEEP   T 10/14/25 Hz: x [0.56 0.22 0.07] y [0.45 0.18 0.06] z [0.61 0.25 0.08] | roll [0.55 0.23 0.07] pitch [3.2 1.04 0.23] yaw [3.03 0.89 0.22]
+STEEP Mars comp [4.6 4.6 4.6 4.6] mm | rot 0.64 | gates [true true true false true true]
+STEEP   mode 1   5.39 Hz  y 81%, roll 19%
+STEEP   mode 2   6.01 Hz  x 98%
+STEEP   mode 3   6.50 Hz  z 100%
+STEEP   mode 4   8.82 Hz  roll 75%, y 18%
+STEEP   mode 5  10.36 Hz  yaw 94%
+STEEP   mode 6  11.12 Hz  pitch 98%
+STEEP   T 10/14/25 Hz: x [0.61 0.24 0.07] y [0.54 0.19 0.06] z [0.75 0.29 0.09] | roll [0.71 0.27 0.08] pitch [2.65 1.35 0.26] yaw [3.46 1.14 0.25]
+STEEP ang 49 ratio 1.2 ka 1424 N/m
+STEEP Earth comp [10.4 10.3 10.2 10.2] mm | rot 0.56 | gates [true true true true true true]
+STEEP   mode 1   4.96 Hz  y 76%, roll 24%
+STEEP   mode 2   5.62 Hz  x 100%
+STEEP   mode 3   5.70 Hz  z 100%
+STEEP   mode 4   7.13 Hz  roll 73%, y 23%
+STEEP   mode 5   8.79 Hz  yaw 96%
+STEEP   mode 6   9.36 Hz  pitch 99%
+STEEP   T 10/14/25 Hz: x [0.48 0.21 0.07] y [0.38 0.17 0.06] z [0.49 0.21 0.07] | roll [0.39 0.18 0.06] pitch [2.66 0.8 0.2] yaw [2.17 0.68 0.19]
+STEEP Mars comp [7.4 7.4 7.3 7.3] mm | rot 0.51 | gates [true true true false true true]
+STEEP   mode 1   5.20 Hz  y 85%
+STEEP   mode 2   5.64 Hz  x 99%
+STEEP   mode 3   6.39 Hz  z 100%
+STEEP   mode 4   8.16 Hz  roll 79%
+STEEP   mode 5   9.52 Hz  yaw 93%
+STEEP   mode 6  10.69 Hz  pitch 99%
+STEEP   T 10/14/25 Hz: x [0.51 0.2 0.06] y [0.4 0.17 0.06] z [0.71 0.28 0.08] | roll [0.74 0.28 0.08] pitch [2.99 1.22 0.26] yaw [2.97 0.85 0.21]
+STEEP ang 58 ratio 1.2 ka 1387 N/m
+STEEP Earth comp [13.1 13.1 13 12.9] mm | rot 0.51 | gates [true true true true true true]
+STEEP   mode 1   4.63 Hz  y 66%, roll 34%
+STEEP   mode 2   5.26 Hz  z 100%
+STEEP   mode 3   5.41 Hz  x 100%
+STEEP   mode 4   6.31 Hz  roll 63%, y 33%
+STEEP   mode 5   7.94 Hz  yaw 97%
+STEEP   mode 6   8.41 Hz  pitch 100%
+STEEP   T 10/14/25 Hz: x [0.44 0.19 0.06] y [0.34 0.15 0.05] z [0.4 0.18 0.06] | roll [0.26 0.14 0.05] pitch [1.78 0.6 0.18] yaw [1.45 0.53 0.17]
+STEEP Mars comp [10.3 10.3 10.2 10.2] mm | rot 0.43 | gates [true true true false true true]
+STEEP   mode 1   5.05 Hz  y 89%
+STEEP   mode 2   5.34 Hz  x 100%
+STEEP   mode 3   6.18 Hz  z 100%
+STEEP   mode 4   7.42 Hz  roll 82%
+STEEP   mode 5   8.71 Hz  yaw 93%
+STEEP   mode 6  10.10 Hz  pitch 100%
+STEEP   T 10/14/25 Hz: x [0.43 0.19 0.06] y [0.34 0.16 0.05] z [0.64 0.26 0.08] | roll [0.66 0.26 0.08] pitch [3.13 1.05 0.24] yaw [2.09 0.66 0.18]
+STEEP ang 68 ratio 1.2 ka 1353 N/m
+STEEP Earth comp [19 18.9 18.9 18.8] mm | rot 0.21 | gates [true true true true true true]
+STEEP   mode 1   3.32 Hz  roll 82%, y 17%
+STEEP   mode 2   4.28 Hz  z 99%
+STEEP   mode 3   4.96 Hz  y 81%, roll 16%
+STEEP   mode 4   5.00 Hz  x 97%
+STEEP   mode 5   6.09 Hz  yaw 96%
+STEEP   mode 6   6.30 Hz  pitch 96%
+STEEP   T 10/14/25 Hz: x [0.38 0.17 0.06] y [0.27 0.13 0.05] z [0.25 0.13 0.05] | roll [0.09 0.07 0.04] pitch [0.74 0.35 0.14] yaw [0.67 0.33 0.13]
+STEEP Mars comp [16.1 16.1 16 16] mm | rot 0.25 | gates [true true true false true true]
+STEEP   mode 1   4.68 Hz  x 98%
+STEEP   mode 2   4.74 Hz  y 97%
+STEEP   mode 3   5.73 Hz  z 99%
+STEEP   mode 4   5.93 Hz  roll 92%
+STEEP   mode 5   7.17 Hz  yaw 95%
+STEEP   mode 6   8.98 Hz  pitch 98%
+STEEP   T 10/14/25 Hz: x [0.41 0.17 0.06] y [0.29 0.14 0.05] z [0.51 0.22 0.07] | roll [0.5 0.22 0.08] pitch [2.46 0.79 0.22] yaw [1.02 0.42 0.15]
+STEEP ang 35 ratio 0.5 ka 1898 N/m
+STEEP Earth comp [6.2 6.2 6.1 6.1] mm | rot 0.40 | gates [true true true true true true]
+STEEP   mode 1   3.95 Hz  x 95%
+STEEP   mode 2   4.03 Hz  y 95%
+STEEP   mode 3   5.81 Hz  yaw 90%
+STEEP   mode 4   6.09 Hz  z 100%
+STEEP   mode 5   6.61 Hz  roll 87%
+STEEP   mode 6   9.85 Hz  pitch 95%
+STEEP   T 10/14/25 Hz: x [0.54 0.19 0.06] y [0.28 0.13 0.04] z [0.6 0.25 0.08] | roll [0.9 0.35 0.1] pitch [4.08 1.09 0.24] yaw [0.6 0.28 0.11]
+STEEP Mars comp [3 3 2.9 2.9] mm | rot 0.38 | gates [true true true false true true]
+STEEP   mode 1   4.68 Hz  x 99%
+STEEP   mode 2   4.68 Hz  y 100%
+STEEP   mode 3   6.58 Hz  z 100%
+STEEP   mode 4   7.10 Hz  yaw 75%, roll 24%
+STEEP   mode 5   7.82 Hz  roll 75%, yaw 24%
+STEEP   mode 6  10.80 Hz  pitch 99%
+STEEP   T 10/14/25 Hz: x [0.34 0.19 0.05] y [0.29 0.13 0.05] z [0.78 0.3 0.09] | roll [1.3 0.43 0.12] pitch [3.73 1.47 0.28] yaw [1.12 0.42 0.13]
+STEEP ang 49 ratio 0.5 ka 2218 N/m
+STEEP Earth comp [6.7 6.6 6.5 6.5] mm | rot 0.51 | gates [true true true true true true]
+STEEP   mode 1   4.48 Hz  x 45%, y 34%
+STEEP   mode 2   4.50 Hz  x 42%, y 38%
+STEEP   mode 3   5.69 Hz  z 90%
+STEEP   mode 4   5.79 Hz  roll 58%, y 25%
+STEEP   mode 5   6.36 Hz  yaw 90%
+STEEP   mode 6   9.15 Hz  pitch 87%
+STEEP   T 10/14/25 Hz: x [0.82 0.26 0.07] y [0.38 0.17 0.06] z [0.49 0.21 0.07] | roll [0.64 0.27 0.08] pitch [3.23 0.86 0.21] yaw [0.71 0.33 0.12]
+STEEP Mars comp [3.8 3.8 3.8 3.8] mm | rot 0.41 | gates [false true true false true true]
+STEEP   mode 1   5.08 Hz  x 96%
+STEEP   mode 2   5.14 Hz  y 99%
+STEEP   mode 3   6.62 Hz  z 100%
+STEEP   mode 4   7.15 Hz  roll 67%, yaw 32%
+STEEP   mode 5   7.81 Hz  yaw 68%, roll 32%
+STEEP   mode 6  10.74 Hz  pitch 96%
+STEEP   T 10/14/25 Hz: x [0.49 0.26 0.07] y [0.4 0.17 0.06] z [0.8 0.3 0.09] | roll [1.23 0.43 0.12] pitch [3.86 1.48 0.29] yaw [1.3 0.47 0.15]
+STEEP ang 58 ratio 0.5 ka 2477 N/m
+STEEP Earth comp [7.4 7.3 7.3 7.2] mm | rot 0.44 | gates [false true true true true true]
+STEEP   mode 1   4.30 Hz  roll 79%, y 19%
+STEEP   mode 2   4.77 Hz  x 73%, pitch 24%
+STEEP   mode 3   5.27 Hz  z 97%
+STEEP   mode 4   5.54 Hz  y 80%, roll 20%
+STEEP   mode 5   6.38 Hz  yaw 98%
+STEEP   mode 6   8.47 Hz  pitch 75%, x 25%
+STEEP   T 10/14/25 Hz: x [0.92 0.3 0.08] y [0.44 0.19 0.06] z [0.39 0.18 0.06] | roll [0.42 0.19 0.07] pitch [2.2 0.67 0.19] yaw [0.74 0.34 0.13]
+STEEP Mars comp [4.8 4.8 4.7 4.7] mm | rot 0.45 | gates [false true true false true true]
+STEEP   mode 1   5.29 Hz  x 93%
+STEEP   mode 2   5.39 Hz  y 95%
+STEEP   mode 3   6.54 Hz  z 100%
+STEEP   mode 4   6.90 Hz  roll 83%
+STEEP   mode 5   7.78 Hz  yaw 87%
+STEEP   mode 6  10.53 Hz  pitch 93%
+STEEP   T 10/14/25 Hz: x [0.67 0.32 0.08] y [0.49 0.2 0.06] z [0.76 0.29 0.09] | roll [1.09 0.4 0.11] pitch [3.99 1.39 0.29] yaw [1.33 0.48 0.15]
+STEEP ang 68 ratio 0.5 ka 2782 N/m
+STEEP Earth comp [9.3 9.2 9.2 9.1] mm | rot 0.23 | gates [false true true true true true]
+STEEP   mode 1   2.02 Hz  roll 98%
+STEEP   mode 2   4.02 Hz  pitch 47%, z 28%, x 23%
+STEEP   mode 3   4.38 Hz  z 70%, pitch 16%
+STEEP   mode 4   5.41 Hz  yaw 58%, y 40%
+STEEP   mode 5   5.82 Hz  y 59%, yaw 41%
+STEEP   mode 6   7.39 Hz  x 64%, pitch 36%
+STEEP   T 10/14/25 Hz: x [0.93 0.33 0.09] y [0.48 0.21 0.07] z [0.25 0.13 0.05] | roll [0.13 0.08 0.04] pitch [0.98 0.39 0.14] yaw [0.56 0.29 0.13]
+STEEP Mars comp [6.7 6.7 6.7 6.7] mm | rot 0.64 | gates [false true true false true true]
+STEEP   mode 1   5.09 Hz  x 60%, y 16%
+STEEP   mode 2   5.12 Hz  y 44%, roll 27%, x 24%
+STEEP   mode 3   6.26 Hz  z 98%
+STEEP   mode 4   6.40 Hz  roll 56%, y 39%
+STEEP   mode 5   7.25 Hz  yaw 94%
+STEEP   mode 6  10.02 Hz  pitch 84%, x 16%
+STEEP   T 10/14/25 Hz: x [1.07 0.38 0.09] y [0.56 0.23 0.07] z [0.66 0.27 0.08] | roll [0.86 0.34 0.1] pitch [3.95 1.17 0.27] yaw [1.06 0.43 0.15]
+STEEP ang 35 ratio 1.2 ka 1488 N/m
+STEEP Earth comp [8 7.9 7.8 7.8] mm | rot 0.46 | gates [true true true true true true]
+STEEP   mode 1   5.76 Hz  y 92%
+STEEP   mode 2   5.92 Hz  x 100%
+STEEP   mode 3   6.09 Hz  z 100%
+STEEP   mode 4   7.32 Hz  roll 90%
+STEEP   mode 5   9.59 Hz  yaw 98%
+STEEP   mode 6  10.17 Hz  pitch 100%
+STEEP   T 10/14/25 Hz: x [0.57 0.23 0.07] y [0.5 0.21 0.07] z [0.61 0.25 0.08] | roll [0.83 0.32 0.09] pitch [3.53 1.08 0.24] yaw [3.05 0.89 0.22]
+STEEP Mars comp [4.6 4.6 4.6 4.6] mm | rot 0.58 | gates [true true true false true true]
+STEEP   mode 1   5.93 Hz  y 89%
+STEEP   mode 2   6.11 Hz  x 99%
+STEEP   mode 3   6.50 Hz  z 100%
+STEEP   mode 4   8.08 Hz  roll 86%
+STEEP   mode 5  10.33 Hz  yaw 97%
+STEEP   mode 6  10.96 Hz  pitch 99%
+STEEP   T 10/14/25 Hz: x [0.64 0.24 0.07] y [0.57 0.22 0.07] z [0.75 0.29 0.09] | roll [0.97 0.35 0.1] pitch [3 1.35 0.26] yaw [3.54 1.14 0.25]
+STEEP ang 35 ratio 0.5 ka 1898 N/m
+STEEP Earth comp [6.2 6.2 6.1 6.1] mm | rot 0.57 | gates [true true true true true true]
+STEEP   mode 1   3.79 Hz  y 90%
+STEEP   mode 2   3.83 Hz  x 94%
+STEEP   mode 3   5.85 Hz  yaw 97%
+STEEP   mode 4   6.09 Hz  z 100%
+STEEP   mode 5   7.12 Hz  roll 89%
+STEEP   mode 6  10.18 Hz  pitch 94%
+STEEP   T 10/14/25 Hz: x [0.55 0.21 0.06] y [0.35 0.15 0.05] z [0.61 0.25 0.08] | roll [1.29 0.46 0.13] pitch [4.28 1.23 0.26] yaw [0.6 0.28 0.11]
+STEEP Mars comp [3 3 2.9 2.9] mm | rot 0.49 | gates [false true true false true true]
+STEEP   mode 1   4.60 Hz  x 97%
+STEEP   mode 2   4.61 Hz  y 97%
+STEEP   mode 3   6.58 Hz  z 100%
+STEEP   mode 4   7.15 Hz  yaw 83%, roll 16%
+STEEP   mode 5   7.93 Hz  roll 82%, yaw 17%
+STEEP   mode 6  10.99 Hz  pitch 98%
+STEEP   T 10/14/25 Hz: x [0.32 0.2 0.06] y [0.37 0.16 0.05] z [0.78 0.3 0.09] | roll [1.72 0.54 0.14] pitch [3.68 1.6 0.3] yaw [1.12 0.42 0.13]

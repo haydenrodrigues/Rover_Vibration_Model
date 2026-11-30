@@ -1,0 +1,13 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "4f1c2a8e-7a0b-4e2d-9c31-7a6b0d5e9f21",
+  "author": "Group 7A",
+  "description": {
+    "": "Re-exports the 7A enclosure geometry to the MATLAB vibration model (Rover_6DOF_STEP/cad_live) whenever the assembly is saved."
+  },
+  "version": "1.0.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
