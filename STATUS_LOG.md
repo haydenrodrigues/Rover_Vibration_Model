@@ -4,7 +4,7 @@
 
 **How to keep it current.** Append a dated entry to *Session log* at the end of each session, and update *Current state* and the *Idea register* in place. Keep the numbers here in step with the logs; when a number changes, say which run produced it.
 
-Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, split-layout screen, updated supergroup material, and Branchboard CAD links, history and MATLAB model selection).
+Last updated: **1 Dec 2026, afternoon**: supervisor meeting outcome, the cloud code review and independent physics review of the engine, and the engine fixes that followed. See *1 Dec: engine review and fixes* below. **Every travel, clearance, seating and damping result dated before 1 Dec 16:00 came from an under-driven chirp and is superseded or provisional.**
 
 ---
 
@@ -30,6 +30,70 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 - **MATLAB.** The main engine accepts `extraSprings` and prints rotational transmissibility. The previous Option C shadow was removed from the MATLAB path. Set geometry and preload overrides through `localInputs.m` for new app runs (section 10).
 - **Option C spec:** `studies/2026-11-28_raised_mount/OptionC_PDS.md` (short PDS, draft, 30 Nov).
 
+### 1 Dec: supervisor meeting, engine review and fixes
+
+**Supervisor meeting (Fred = Frederic Cegla, co-author of the MDV notes).** The model work was not accepted as presented because the engine was AI-built and Hayden couldn't yet explain or validate it from first principles. What Fred asked for:
+- Build up step by step: SDOF, then the 2D box (MDV Tutorial L5 Q2), then 6-DOF. Check each step against hand calculations and test cases.
+- Check mass and inertia against a simple box of average density.
+- Show the design process: what each mode does, and what moving the mounts or changing stiffness does.
+- Lead each concept with a PDS tick table. No "fancy pictures".
+
+Hayden's plan is to audit the existing engine against the lecture notes and add validation tests, not to start again. Hayden does the derivations and tests himself; the Notion learning pages explain them.
+
+**Reviews.** The engine-only diff went up as draft PR #1 (`review/engine` → `review/engine-base`, review only, do not merge) and had two reviews:
+- **Cloud ultrareview.** It looked mostly at the geometry and clearance pipeline. Findings were posted to the PR as one comment.
+- **Independent physics review (separate session).** It checked the core mechanics numerically at kA = kS = 1000 N/m, ζ = 0.10, live v8 CAD at 3.905 kg:
+  - tangent stiffness against finite differences: agrees to 1e-10;
+  - gravity-tilt term: 38.31 N/rad, matches an exact rotation;
+  - −F/L strut softening: correct for pin-ended struts;
+  - parallel-axis step, Fusion → sim tensor rotation, T formulation: correct.
+
+  **The rigid-body mechanics are sound. The weaknesses were in the inputs and idealisations, and several pushed the design the same way: toward low damping and optimistic travel.**
+
+**Findings and what was done (uncommitted work committed 1 Dec).**
+
+| # | Finding | Effect | Fix |
+|---|---|---|---|
+| 1 | Live-export part boxes reshaped 3×8 instead of 8×3, so each "corner" mixed x, y and z (`loadCadGeometry.m`) | Wrong lever arms in the clearance screen and the limiting-part lookup; the screen could pass when it should fail | `reshape([P.box],8,3,n)`; checked identical to the `.mat` snapshot layout |
+| 2 | Synthetic chirp under-drives the isolator modes: sin² envelope ≈ 0.2 at 5 Hz, sweep 1.64 Hz/s vs (ζ f_n)² ≈ 0.2 Hz² | Stroke 2–5× too low. Under-predicted travel, clearance and seating; k_min too soft; damping choice biased low | Flat envelope with 10% tapers, plus **steady resonance dwells** (frequency domain, same 0.5 mm / 0.1° amplitudes, worst input phasing per mount and per mode) in every travel, seating, rotation and clearance gate (`steadyStateDwell`) |
+| 3 | Mesh-to-screen fallback comment claimed a skipped response would fail travel anyway; false (skip uses hull travel from the datum, travel gate uses pin stroke) | Silent fallback | Comment corrected; fallback flagged in `design.provisional`; slope check now has the same cap |
+| 4 | Exporter took the first SENSOR point anywhere, chassis included | T at a chassis point | Sensor only from the moving side; chassis matches ignored and named; two on the box is an error |
+| 5 | Root-component bodies left out of the fixed mesh; fixed-mesh cache keyed only on name and bounding box; low-quality tessellation (~0.24 mm chord on a 5 mm pin) not subtracted; joint could pull the chassis into the moving set | Clearance overstated | Root bodies included; cache key adds volume, area, face/edge counts, path and mesh settings; mesh chord tolerance 0.05 mm, 2× subtracted from mesh gaps; any ancestor holding a `_Pin_Lower` is never attached (joint skipped and logged) |
+| 6 | Empty `attachedAssemblies` crashed `cellstr` | Crash | Fixed in the loader |
+| 7 | Viscous damper model where PE foam is closer to hysteretic (ζ 0.213: T at 14 Hz 0.201 viscous vs 0.137 hysteretic) | Overstates the isolation cost of damping | `damping.model = 'hysteretic'` option (η = 2ζ). Default stays viscous (conservative on T) |
+| 8 | −F/L softening (≈ 470 N/m per mount at auto preload, about half of kS) correct only if shearK is a separate guide | Counted twice if shearK is measured on the loaded coil | `mounts.shearKBasis = 'guide'` (default) or `'inSitu'`. **Measure shearK to match.** |
+| 9 | Sensor T ignored chassis rotation input; pitch T above 1 at 10–14 Hz not gated | PDS check blind to rocking | Body rotation per chassis rotation and sensor T per chassis rotation now reported. A provisional note fires when either exceeds the target. `gateRotationInput` gates it (default off: requirements decision). Rotation inputs act about the sim origin |
+| 10 | Spring realisability not gated (6.7–13.3 mm static compression on a 25 mm span; buckling) | Unbuildable springs could pass | `spring` gate: no going solid, Shigley buckling. Off until free/solid length and diameter are entered |
+| 11 | `'ratio'` damping set per mount from m/4, so modal ζ was 0.09–0.23 at a nominal 0.10 | ζ didn't mean what was measured | `damping.ratioReference = 'bounce'` (default): ζ is the bounce-mode modal ratio at the preload gravity, as a hammer test measures |
+| 12 | Default `'ceilings'` criterion finds no design | Bare `computeDesign()` errored | Default is now `'transmissibility'` |
+| 13 | `slopeCheck` skipped the `meshTravelCap` guard | Possible stall or out-of-memory | Guard added, with screen fallback |
+
+**Re-run after the fixes** (committed v8 export, all defaults, 820 s):
+
+| ζ | Stiffest isolating kA (N/m) | Softest passing kA | Min gap | Peak stroke | Gates |
+|---|---|---|---|---|---|
+| 0.02 / 0.04 / 0.06 / 0.08 / 0.10 | 1740 / 1725 / 1515 / 1493 / 1464 | none | −26 / −12 / 0.0 / 0.71 / 1.58 mm | 14.2 / 8.4 / 8.0 / 6.4 / 5.4 mm | fail |
+| 0.13 | 1409 | 553 | 2.37 mm | 4.45 mm | pass |
+| **0.16 (chosen, widest window)** | **1341** | **522** | **2.86 mm** | **3.77 mm** | **pass** |
+| 0.20 / 0.25 / 0.30 / 0.40 | 1236 / 1095 / 955 / 639 | 496 / 478 / 484 / 418 | 3.28 / 3.62 / 3.83 / 4.08 mm | 3.13 / 2.58 / 2.20 / 1.83 mm | pass |
+
+- Design point: kA 1341, kS 1610 N/m per mount (ratio 1.20); window 522–1341 N/m (2.6:1). All gates pass on Earth and Mars.
+- Body rotation per chassis rotation still exceeds the T target at 10 and 14 Hz: worst 1.79 Earth, 2.07 Mars. Reported, not gated.
+- The solver now lands near the measured 9A hardware (ζ 0.213) instead of 0.04–0.08.
+- **Superseded:** the "100–728 N/m, 7:1" Option C window in the 1 Dec deck, "Damper: model needs ζ 0.04–0.08", and every stroke, gap and window figure in section 2 and the study logs dated before this. All came from the old chirp.
+
+Forward check at kA = kS = 1000 N/m, ζ = 0.10:
+- Static gaps unchanged (4.894 / 5.036 mm), and translational T matches the old run.
+- Peak stroke 0.85 → 4.11 / 4.46 mm.
+- Minimum mesh gap 4.29 → 1.69 / 1.41 mm.
+
+**Not yet verified.**
+- The Fusion exporter changes. Fusion wasn't running; they are only compile-checked. Re-export `cad_live` from v8 or later to pick them up. Older exports have no mesh tolerance, so 0 is subtracted.
+- The non-default options (hysteretic, `inSitu`, `gateRotationInput`, `spring`) run but have no hand-calc check yet.
+- None of the fixes has been checked by Hayden against the notes. Per the supervisor meeting, Hayden should be able to explain each one (especially the dwell bound) before any number from it is presented.
+
+**CI.** pre-commit.ci was installed on the repo with no config, so every run errored at "ci config". Added `.pre-commit-config.yaml` with check-only hooks: Python AST, JSON, YAML, merge conflicts, case conflicts, and large files ≤ 20 MB. It passes locally on all tracked files.
+
 ### Headline status
 | Area | Status |
 |---|---|
@@ -40,7 +104,8 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 | Crossbar protrusion ≤ 5 mm | Met in the fork (bracket trim saved in v4): brackets 4.5 mm, box at full drop 3.72 mm |
 | Clearance (≥ 1 mm) | Fork 2.10 mm Earth / 3.32 mm Mars; v8 4.17 / 4.14 |
 | Spring hardware | CAD coil wrong: 1.5 mm wire gives ≈ 8.2 N/mm vs 1.49 N/mm needed. Use 1.0 mm wire, 2 active coils (≈ 1.46 N/mm, ≈ 900 of ≈ 1000 MPa at full drop) |
-| Damper | Not designed. Model needs ζ 0.04–0.08 |
+| Damper | Not designed. After the 1 Dec fixes the solve picks ζ 0.16 (passes from 0.13 up; the measured 9A spring + PE foam is 0.213). The old "ζ 0.04–0.08" came from the under-driven chirp |
+| Engine results dated before 1 Dec 16:00 | **Provisional/superseded.** Stroke under-predicted 2–5×, clearance overstated. Re-run any study before quoting it (section 1, *1 Dec*) |
 | CAD materials | Several 7A parts default steel: Fusion 4.67 kg vs model 3.91 kg (aluminium) |
 | 7C payload (2 kg) | At the empty-box fork stiffness and preload, the load adds 3.55 mm of Earth sag and leaves only 0.02 mm minimum clearance. A dedicated inverse design at ζ 0.08 and 2974.7 / 1613.9 N/m passes with nominal gaps of 1.66 / 4.24 mm. |
 | Option B (CAD) | Sealed volume 1280.4 cm³ vs 1305.8 cm³ for the chamfered fork. The two +Z pockets clash with the 7B valve (5.84 cm³) and evaporator (4.64 cm³). The −Z pockets clear 7B. |
@@ -139,7 +204,8 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 | Path (relative to `Rover_Vibration_Model/`) | What |
 |---|---|
 | `README.md` | High-level guide (rewritten 1 Dec): current state and A/B/C comparison, quick start, repo map, how the model works, Fusion link, tools, condensed design history, limits and outstanding tasks. The full 27 Nov Q&A and rocking tables are in git history (commit 779d18f and earlier) |
-| `computeDesign.m`, `defaultInputs.m`, `loadCadGeometry.m`, `meshClearance.m` | Engine. `defaultInputs` field names: `in.mounts.axialK`, `in.mounts.shearK`, `in.damping.zeta`, `in.damping.zetaGrid`, `in.geometryFile`, `in.clearanceMethod` ('mesh' or 'screen'), `in.addedBodies` |
+| `computeDesign.m`, `defaultInputs.m`, `loadCadGeometry.m`, `meshClearance.m` | Engine. `defaultInputs` field names: `in.mounts.axialK`, `in.mounts.shearK`, `in.mounts.shearKBasis`, `in.damping.zeta`, `in.damping.zetaGrid`, `in.damping.model`, `in.damping.ratioReference`, `in.geometryFile`, `in.clearanceMethod` ('mesh' or 'screen'), `in.addedBodies`, `in.steadyStateDwell`, `in.gateRotationInput`, `in.spring` (1 Dec) |
+| `.pre-commit-config.yaml` | pre-commit.ci checks (check-only; added 1 Dec) |
 | `IsolatorDesigner.mlapp` | GUI. Geometry comes from `defaultInputs` at startup; its *Load geometry* button only takes `.mat` snapshots |
 | `cad_live/` | Live Fusion export (Fusion add-in `fusion_link/RoverVibrationLink` writes it on every save of the assembly) |
 | `studies/2026-11-27_rocking/` | Rocking study: frozen v8 `cad_chamfer`, `model/` (engine copy that accepts `in.extraSprings` rows `[x y z kx ky kz cx cy cz]`), `runLayout`, `runAngle`, logs |
@@ -208,7 +274,8 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 - Spring lean 30–40° (35° in CAD).
 - 25 mm pin / spring length; isolated body = 7A + 7B.
 - Raise mounts / trim brackets to meet the 5 mm crossbar limit (fork).
-- Isolation criterion in use: 'transmissibility' (the 'ceilings' criterion is undecided at group level).
+- Isolation criterion in use: 'transmissibility' (the 'ceilings' criterion is undecided at group level). It is the `defaultInputs` default from 1 Dec.
+- Damping ratio means the bounce-mode modal ratio at the preload gravity (`ratioReference = 'bounce'`, 1 Dec).
 
 ### Open, waiting on the supergroup
 **Corner layout.** The question the deck puts to the group: *does pitch rocking near 14 Hz matter for what 7B and 7C carry?*
@@ -226,6 +293,10 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 - Materials in CAD.
 - Payload case.
 - Option C: bow length (140 vs 98 mm), whether to save the Option C fork, and choosing the rolling contact.
+- Does the PDS T target apply to chassis rotation (roll, pitch, yaw)? If yes, set `gateRotationInput = true`. Current layouts then fail at 10–14 Hz (1 Dec run: 1.79 / 2.07).
+- How shearK will be measured: on a separate guide (`'guide'`) or on the loaded coil in place (`'inSitu'`).
+- Damper model: viscous (default) or hysteretic for the PE-foam damper.
+- Coil geometry (free length, solid length, mean diameter, end condition) to switch on the spring gate.
 
 ---
 
@@ -298,7 +369,7 @@ The tightest gap is 4.1 mm, so the box reaches it at about 13° (50% share) or 4
 ## 8. Open risks and caveats
 1. Mars sits exactly on T = 0.30 at 14 Hz; 9A's dominant input is about 12 Hz, where Mars T is higher. Whether 14 Hz is the right target matters.
 2. Shear ratio 1.2 is assumed; the lean benefit at Mars depends on it.
-3. The chassis input is a synthetic sweep; no measured input-side data.
+3. The chassis input is synthetic: 0.5 mm and 0.1° per axis, as a flat-envelope chirp plus steady resonance dwells (1 Dec). There is no measured input-side data. The amplitudes are a placeholder, and travel and clearance scale with them.
 4. Clearance is nominal rigid geometry: no tolerance, thermal growth or deflection.
 5. The large-motion payload crash was traced to the triangle-pair search. Engine v2 limits that search with a travel cap. The model treats the payload as mass and inertia, so the payload's own envelope needs a CAD check.
 6. ζ 0.04 gives a lateral peak of about 12× near 6 Hz.
@@ -309,10 +380,20 @@ The tightest gap is 4.1 mm, so the box reaches it at about 13° (50% share) or 4
    - shear ratio 1.2 on coils that are now the only sideways support.
    The 3.7 Hz sway modes peak at about 9–11× at ζ 0.04.
 9. The Option C fork's crest contact is a placeholder: a 2 mm-high Ø8 puck. Real rolling hardware in that height is unproven.
+10. **(1 Dec)** All study results (fork, Options A/B/C, payload, 7A deck) predate the chirp fix and the partBox fix. Their travel, clearance and soft-end window figures are optimistic until re-run.
+11. **(1 Dec)** Rocking: body rotation per chassis rotation exceeds the T target at 10–14 Hz on the current layout. It is reported, not gated.
+12. **(1 Dec)** The −F/L lateral softening is about half of kS at the design point. It is right only if shearK is a separate pin-ended guide.
 
 ---
 
-## 9. Next steps (as of 30 Nov)
+## 9. Next steps (as of 1 Dec)
+0. **(1 Dec, first)**
+   - Hayden audits the engine fixes against the MDV and Vibration notes: dwell bound, bounce-mode ζ, hysteretic T, −F/L.
+   - Build the SDOF → 2D box → 6-DOF validation ladder with hand calculations (supervisor request).
+   - Re-export `cad_live` from Fusion with the fixed exporter.
+   - Re-run the A, B, C and payload studies before quoting any travel or clearance numbers.
+   - Decide the rotation-gate and shearK-basis questions (section 5).
+   - Close PR #1 and delete the review branches once the review is no longer needed.
 1. Supergroup chooses A, B or C (C only with a bench test).
 2. 7B / 7C: payload mass, CG, inertia, lid footprint, rocking sensitivity. 7C height ceiling is 149 mm above the lid.
 3. Confirm the 7C payload footprint and centre of gravity before applying the 2 kg inverse design to hardware.
@@ -626,3 +707,25 @@ The chat was compacted three times: 29 Nov 16:19 (by Hayden), 29 Nov 19:47 and 3
 **1 Dec follow-up.** Fusion showed a required update prompt during the final cloud recheck. Branchboard retained all 18 previously fetched versions in its local cache. The CAD selector runs from the local geometry exports.
 
 **1 Dec.** Isolator Designer now reads the same Fusion branch graph and saved revision IDs as Branchboard. A history selection uses a verified export or asks the running Fusion add-in to extract and cache the saved assembly directly. The catalog, live export and snapshot choices are still available in the same app. Verified first extraction and cache reuse for Option A v4 and Option B v2. A run from the graph selected A v4 and a subsequent run from the catalog used the B working draft. Branchboard refreshed all 18 revision IDs after the earlier Fusion update prompt.
+
+### Session "Notion notes, supervisor meeting and engine review" (1 Dec 2026)
+Transcript: `~/.claude/projects/-Users-hayden-Documents-Life-Professional-Academic-ME3-DMT/83dd7bb3-4ac8-4f7c-af20-66de943ef01d.jsonl`.
+1. **Notion learning pages.** Every page in the vibration-model Notion tree (M8–M11, V, F, P, 00, 01 and the hub) was reworked in the language of the two course notes, with LaTeX and detailed references:
+   - V = ME2 Vibration notes, cited [ch.page];
+   - MDV = MECH60001 notes by Cegla & Renson, cited by printed page.
+
+   Added a notation crosswalk, the notes oracles N1–N11 and the build-up ladder SDOF → 2-DOF → 2D box (Tut L5 Q2) → 6-DOF (Tut L5 Q3) → box. The pages explain; Hayden does the derivations and tests.
+2. **Supervisor meeting.** Outcome is recorded in section 1 (*1 Dec*). Fred is Frederic Cegla, so MDV notation and methods are his vocabulary.
+3. **Repo.** README rewritten as a high-level guide (commit 4345077, docs only). The v9 `cad_live` export (gaps ≈ 0 against the placeholder `ISO_*_Spring` bodies) was left uncommitted and still is.
+4. **Reviews.**
+   - Draft PR #1 put the engine-only diff up for an ultrareview. Its findings were posted as one PR comment.
+   - A separate session did a numerical physics review (check scripts in that session's scratchpad).
+   - All findings were fixed or made into explicit options, and the full solve was re-run (section 1, *1 Dec*).
+5. **CI.** pre-commit.ci config added (check-only hooks), passes locally.
+
+Still open with Hayden:
+- audit the fixes himself;
+- push to GitHub (main, and the PR branch if CI on PR #1 should go green);
+- re-export `cad_live`;
+- the rotation-gate and shearK-basis decisions;
+- re-run the A/B/C studies.

@@ -13,8 +13,11 @@ What counts as what (rules, not part lists, so CAD edits flow through):
   fixed   every other solid body: chassis, tracks, lower brackets and pins.
   mounts  bodies named <TAG>_Pin_Upper (moving) and <TAG>_Pin_Lower (fixed),
           paired by TAG. Pin centre = bounding-box centre.
-  sensor  a construction point named SENSOR / ACCELEROMETER if one exists,
-          otherwise the default lid point.
+  sensor  a construction point named SENSOR / ACCELEROMETER on the moving side
+          (BOX_MOVING or an assembly joined to it), otherwise the default lid
+          point. Matches on the chassis are ignored; two on the moving side is an error.
+  meshes  tessellated to a fixed chord tolerance (MESH_SURFACE_TOL_CM), written to
+          geometry.json so MATLAB can take it off the measured mesh gaps.
 """
 import adsk.core, adsk.fusion
 import json, os, re, time, math, hashlib
@@ -29,6 +32,8 @@ GASKET = re.compile(r'gasket', re.I)
 SENSOR_NAME = re.compile(r'^(sensor|accelerometer|accel)', re.I)
 DEFAULT_SENSOR = [0.025, -0.001, 0.0823]                        # m, simulation frame
 MESH_QUALITY = adsk.fusion.TriangleMeshQualityOptions.LowQualityTriangleMesh
+MESH_SURFACE_TOL_CM = 0.005     # chord error 0.05 mm (LowQuality alone gave ~0.24 mm on a 5 mm pin)
+FIXED_SIDE = re.compile(r'_Pin_Lower$')                         # bodies that mark the chassis side
 
 
 def sim(p):
@@ -111,6 +116,7 @@ def _mesh(bodies, verts, faces):
     for b in bodies:
         calc = b.meshManager.createMeshCalculator()
         calc.setQuality(MESH_QUALITY)
+        calc.surfaceTolerance = MESH_SURFACE_TOL_CM
         tm = calc.calculate()
         base = len(verts) // 3
         xyz = tm.nodeCoordinatesAsDouble
@@ -147,9 +153,21 @@ def _top_of(path, roots):
     return None
 
 
-def classify(design):
+def _holds_fixed_side(path, occs):
+    """True if the occurrence at path, or anything under it, holds a *_Pin_Lower
+    body: it belongs to the chassis and must never move with the box."""
+    for o in occs:
+        p = o.fullPathName
+        if p == path or p.startswith(path + '+'):
+            if any(FIXED_SIDE.search(b.name) for b in o.bRepBodies):
+                return True
+    return False
+
+
+def classify(design, log=print):
     root = design.rootComponent
-    occs = [o for o in root.allOccurrences if not IGNORE_OCC.search(o.component.name)]
+    every = list(root.allOccurrences)
+    occs = [o for o in every if not IGNORE_OCC.search(o.component.name)]
     box = [o for o in root.allOccurrences if o.component.name == MOVING_ROOT or o.name.split(':')[0] == MOVING_ROOT]
     if not box:
         raise RuntimeError('No occurrence named %s in "%s".' % (MOVING_ROOT, design.parentDocument.name))
@@ -160,7 +178,7 @@ def classify(design):
 
     # Close over rigid connections to the moving box.
     pairs = _rigid_partners(design)
-    attached = []
+    attached, skipped = [], []
     grew = True
     while grew:
         grew = False
@@ -168,14 +186,26 @@ def classify(design):
             for x, y in ((a, b), (b, a)):
                 x_moving = in_box(x) or _top_of(x, attached)
                 y_moving = in_box(y) or _top_of(y, attached)
-                if x_moving and not y_moving:
-                    # attach the highest ancestor of y that is not also an ancestor of
-                    # the box (so a joint never drags the whole chassis assembly along)
+                if x_moving and not y_moving and y not in skipped:
+                    # Attach the highest ancestor of y that is not an ancestor of the box
+                    # and holds nothing on the chassis side (no lower pin). A joint into a
+                    # chassis sub-assembly then takes only the part it is joined to, never
+                    # the chassis around it.
                     segs = y.split('+')
+                    cand = None
                     for k in range(1, len(segs) + 1):
-                        cand = '+'.join(segs[:k])
-                        if not box_path.startswith(cand + '+') and cand != box_path:
+                        c = '+'.join(segs[:k])
+                        if box_path.startswith(c + '+') or c == box_path:
+                            continue
+                        if not _holds_fixed_side(c, every):
+                            cand = c
                             break
+                    if cand is None:
+                        # y itself is chassis: a rigid joint ties the box to the chassis
+                        skipped.append(y)
+                        log('Rover vibration link: WARNING rigid joint from the moving box to '
+                            '%s, which is on the chassis side; ignored (suppress it in Fusion).' % y)
+                        continue
                     attached.append(cand)
                     grew = True
 
@@ -198,7 +228,9 @@ def classify(design):
                 parts.append(dict(kind='attached', name=grp, group=grp, top=top, bodies=list(bodies)))
         else:
             fixed += bodies
-    return parts, fixed, attached
+    # Bodies placed directly in the root component are not in any occurrence.
+    fixed += _solid_bodies(root)
+    return parts, fixed, attached, box_path, skipped
 
 
 def _pins(parts, fixed):
@@ -223,18 +255,33 @@ def _pins(parts, fixed):
     return tags, [centre(up[t]) for t in tags], [centre(lo[t]) for t in tags]
 
 
-def _sensor(design):
-    for o in [design.rootComponent] + [x.component for x in design.rootComponent.allOccurrences]:
-        for cp in o.constructionPoints:
-            if SENSOR_NAME.search(cp.name):
-                occ = None
-                for x in design.rootComponent.allOccurrences:
-                    if x.component == o:
-                        occ = x
-                        break
-                pt = cp.createForAssemblyContext(occ).geometry if occ else cp.geometry
-                return sim(pt.asArray()), 'CAD construction point "%s"' % cp.name
-    return DEFAULT_SENSOR, 'default lid point (add a construction point named SENSOR to drive it from CAD)'
+def _sensor(design, moving_roots):
+    """The SENSOR construction point on the moving side, in world (sim) coordinates.
+    Each occurrence is searched in its own assembly context, so a component used
+    twice gives two candidates. Points on the chassis side are ignored."""
+    def moving(path):
+        return any(path == r or path.startswith(r + '+') for r in moving_roots)
+    hits, ignored = [], []
+    for occ in design.rootComponent.allOccurrences:
+        for cp in occ.component.constructionPoints:
+            if not SENSOR_NAME.search(cp.name):
+                continue
+            if moving(occ.fullPathName):
+                pt = cp.createForAssemblyContext(occ).geometry
+                hits.append((sim(pt.asArray()), cp.name, occ.fullPathName))
+            else:
+                ignored.append('%s in %s' % (cp.name, occ.fullPathName))
+    for cp in design.rootComponent.constructionPoints:
+        if SENSOR_NAME.search(cp.name):
+            ignored.append('%s in the root component' % cp.name)
+    if len(hits) > 1:
+        raise RuntimeError('More than one sensor point on the moving box: %s. Keep one.' %
+                           ', '.join('%s (%s)' % (h[1], h[2]) for h in hits))
+    note = ('; ignored on the chassis side: ' + ', '.join(ignored)) if ignored else ''
+    if hits:
+        return hits[0][0], 'CAD construction point "%s" in %s%s' % (hits[0][1], hits[0][2], note)
+    return DEFAULT_SENSOR, ('default lid point (add a construction point named SENSOR to the '
+                            'moving box to drive it from CAD)' + note)
 
 
 def _reference_gaps(parts, fixed, mm):
@@ -279,9 +326,9 @@ def export(doc, export_dir, log=print, source_extra=None):
     design = adsk.fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
     app = adsk.core.Application.get()
     os.makedirs(export_dir, exist_ok=True)
-    parts, fixed, attached = classify(design)
+    parts, fixed, attached, box_path, skipped = classify(design, log)
     tags, body_pin, base_pin = _pins(parts, fixed)
-    sensor, sensor_src = _sensor(design)
+    sensor, sensor_src = _sensor(design, [box_path] + attached)
 
     out_parts = []
     for p in parts:
@@ -306,7 +353,15 @@ def export(doc, export_dir, log=print, source_extra=None):
     _write_mesh(os.path.join(export_dir, 'moving_mesh.bin'), vl, fl)
 
     # The fixed side is big and rarely changes: re-mesh only when its signature changes.
-    sig = hashlib.sha1(json.dumps([[b.name] + [round(x, 4) for x in _bbox(b.boundingBox)] for b in fixed]).encode()).hexdigest()
+    # The bounding box alone misses edits inside it (a pocket, a moved hole), so the
+    # signature also holds each body's volume, area and face/edge counts, its
+    # occurrence path, and the mesh settings.
+    def body_sig(b):
+        ctx = b.assemblyContext.fullPathName if b.assemblyContext else ''
+        return ([b.name, ctx] + [round(x, 4) for x in _bbox(b.boundingBox)] +
+                [round(b.volume, 6), round(b.area, 5), b.faces.count, b.edges.count])
+    sig = hashlib.sha1(json.dumps([[MESH_QUALITY, MESH_SURFACE_TOL_CM]] +
+                                  [body_sig(b) for b in fixed]).encode()).hexdigest()
     meta_path = os.path.join(export_dir, 'geometry.json')
     fixed_mesh = os.path.join(export_dir, 'fixed_mesh.bin')
     old_sig = None
@@ -333,7 +388,8 @@ def export(doc, export_dir, log=print, source_extra=None):
         sensor=sensor, sensorSource=sensor_src,
         parts=out_parts, nFixedBodies=len(fixed), fixedSignature=sig,
         meshes=dict(moving='moving_mesh.bin', fixed='fixed_mesh.bin', fixedRemeshed=remeshed,
-                    movingBoxVertices=n_box_vertices),
+                    movingBoxVertices=n_box_vertices, surfaceTolerance=MESH_SURFACE_TOL_CM * 0.01),
+        skippedRigidLinks=[y.split(':')[0] for y in skipped],
         exportSeconds=None)
     if source_extra:
         meta['source'].update(source_extra)

@@ -26,14 +26,22 @@ in.addedBodies = zeros(0,7);
 
 %% 2. Characteristic excitations: one row each
 % [f_exc (Hz), T_target (-), axis]
-% axis 0 = all axes (worst translation at the sensor), 1..3 = x,y,z, 4..6 = rx,ry,rz
+% axis 0 = all axes (worst translation at the sensor, and with gateRotationInput the
+% sensor response to chassis roll/pitch/yaw too), 1..3 = x,y,z, 4..6 = rx,ry,rz
 in.excitations = [10 1.00 0
                   14 0.30 0
                   25 1.00 0];                 % 7A PDS targets. Axis assignment PLACEHOLDER until measured data
 in.margin = 0.8;                              % design f_n = margin x governing ceiling
-% 'ceilings': every loaded mode below margin x ceiling AND T on target (1-DOF rule, conservative).
 % 'transmissibility': T at the sensor on target only (the PDS requirement itself).
-in.isolationCriterion = 'ceilings';
+% 'ceilings': every loaded mode below margin x ceiling AND T on target (1-DOF rule,
+% conservative). With the current CAD no stiffness meets it at any zeta, so it is
+% not the default.
+in.isolationCriterion = 'transmissibility';
+% Chassis rotation inputs act about the simulation-frame origin. true: an all-axes
+% excitation (axis 0) also gates body rotation per chassis rotation (roll, pitch, yaw)
+% against the same T target. false: reported, with a provisional note when it exceeds
+% the target. Whether the PDS T applies to rotation is a requirements decision.
+in.gateRotationInput = false;
 in.participation = 0.10;                      % an axis-specific excitation loads a mode whose modal energy share on that axis is at least this
 
 %% 3. Travel / clearance budget (hard gates)
@@ -44,12 +52,27 @@ in.clearanceMethod = 'mesh';
 in.travelBudget = 10e-3;                      % m, PLACEHOLDER: allowed dynamic compression or rebound from the loaded length
 in.maxRotationDeg = 5;                        % small-angle validity
 in.springReserve = 1e-3;                      % m, coil clearance reserve for spring sizing
+% Coil realisability gate ([] = not checked). Free and solid length (m) of the coil;
+% mean coil diameter (m) for buckling; endAlpha 0.5 both ends squared and ground on
+% flat plates, 0.707 one end pivoted, 1 both pivoted (Shigley table 10-2).
+in.spring = struct('freeLength',[],'solidLength',[],'meanDiameter',[],'endAlpha',0.5, ...
+    'E',207e9,'G',79.3e9);
 
 %% 4. Mounts
 in.solveStiffness = true;                     % true: solve stiffness (inverse). false: analyse in.mounts (forward)
 in.mounts.axialK = 2600;                      % N/m per mount, scalar or 4x1 (forward mode)
 in.mounts.shearK = 2200;                      % N/m per mount per transverse direction (forward mode)
+% What shearK means. 'guide': a separate guide element; the compressed pin-ended
+% coil adds its own -F/L lateral softening. 'inSitu': shearK is measured on the
+% loaded coil in place (already includes the softening, so it is not added again).
+in.mounts.shearKBasis = 'guide';
 in.damping.mode = 'ratio';                    % 'ratio': C from zeta and current stiffness. 'absolute': use axialC/shearC
+% 'viscous' (force ~ velocity) or 'hysteretic' (loss factor eta = 2 zeta, force ~ displacement
+% in quadrature; closer to a PE-foam damper). The time response uses an equivalent viscous rate.
+in.damping.model = 'viscous';
+% 'bounce': zeta is the modal ratio of the bounce mode at the preload gravity (what the
+% hammer test measures). 'mount': each mount as an SDOF with a quarter of the mass (old).
+in.damping.ratioReference = 'bounce';
 in.solveDamping = true;                       % true: damping ratio is a design output, chosen from zetaGrid (needs solveStiffness)
 in.damping.zetaGrid = [0.02 0.04 0.06 0.08 0.10 0.13 0.16 0.20 0.25 0.30 0.40]; % candidates. Reference: 9A spring + PE-foam damper measured 0.213 (hammer test)
 in.damping.zeta = 0.10;                       % used only when solveDamping = false (PLACEHOLDER then)
@@ -73,6 +96,10 @@ in.gravity = [9.81 3.71];
 in.chassisMotion = [];
 in.duration = 18;                             % s
 in.chirpHz = [0.5 30];                        % synthetic chirp band
+% With the synthetic input, also apply steady resonance dwells (same amplitudes, worst
+% phasing) for the travel, seating, rotation and clearance gates. A fast chirp never
+% reaches steady state at lightly damped modes and under-predicts stroke 2-5x.
+in.steadyStateDwell = true;
 in.inputBandwidthHz = 30;                     % raise for faster measured inputs
 in.sensor = [];                               % [] = CAD lid accelerometer point
 in.freqGrid = linspace(0.5,40,400);           % Hz, transmissibility plot

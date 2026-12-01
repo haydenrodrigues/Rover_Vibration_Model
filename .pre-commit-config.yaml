@@ -1,0 +1,16 @@
+# Checked by pre-commit.ci on every push and pull request.
+# Check-only hooks: nothing here rewrites files.
+ci:
+  autofix_prs: false
+  autoupdate_schedule: quarterly
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-ast              # Python files parse
+      - id: check-json
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=20000']    # CAD mesh exports are a few MB each

@@ -25,7 +25,8 @@ cad.partDensityCAD = nan(n,1);
 cad.useCadDensity = false(n,1);
 cad.source = struct('type','snapshot','file',source,'document','', ...
     'version',[],'exportedAt','','referencesOutOfDate',false,'isModified',false, ...
-    'sensorSource','snapshot','attachedAssemblies',{{}});
+    'sensorSource','snapshot','attachedAssemblies',{{}},'skippedRigidLinks',{{}});
+cad.meshTolerance = 0;
 end
 
 function cad = fromFusion(folder,includeAttached)
@@ -42,7 +43,7 @@ n = numel(P);
 cad.sourceSHA256 = '';
 cad.bodyPin = meta.bodyPin;
 cad.basePin = meta.basePin;
-cad.mountNames = cellstr(meta.mountNames);
+cad.mountNames = toCellstr(meta.mountNames);
 cad.sensor = meta.sensor(:);
 cad.partVolume = [P.volume].';
 cad.partCG = reshape([P.cg],3,n).';
@@ -56,7 +57,11 @@ cad.partDensityCAD = [P.cadDensity].';
 cad.useCadDensity = strcmp(cad.partKind,'attached');
 cad.referenceGap = [P.referenceGap].';
 cad.nearestFixed = {P.nearestFixed}.';
-cad.partBox = permute(reshape([P.box],3,8,n),[2 1 3]);
+% Each part's box is 8 corners x [x y z]; [P.box] is 8 x 3n, so this keeps the
+% columns of each part together (a 3x8 reshape mixes x, y and z of different corners).
+cad.partBox = reshape([P.box],8,3,n);
+cad.meshTolerance = 0;                       % m, chord error of each exported mesh
+if isfield(meta.meshes,'surfaceTolerance'), cad.meshTolerance = meta.meshes.surfaceTolerance; end
 [cad.shellVertices,cad.shellFaces] = readMesh(fullfile(folder,meta.meshes.moving));
 [cad.baseVertices,cad.baseFaces] = readMesh(fullfile(folder,meta.meshes.fixed));
 if ~includeAttached
@@ -67,7 +72,8 @@ s = meta.source;
 cad.source = struct('type','fusion','file',metaFile,'document',s.document, ...
     'version',s.version,'exportedAt',s.exportedAt,'referencesOutOfDate',s.referencesOutOfDate, ...
     'isModified',s.isModified,'sensorSource',meta.sensorSource, ...
-    'attachedAssemblies',{cellstr(meta.attachedAssemblies)});
+    'attachedAssemblies',{toCellstr(meta.attachedAssemblies)}, ...
+    'skippedRigidLinks',{toCellstr(getOr(meta,'skippedRigidLinks',{}))});
 if includeAttached == false, cad.source.attachedAssemblies = {}; end
 assert(size(cad.bodyPin,1) == 4 && size(cad.basePin,1) == 4, ...
     'The engine models four mounts; the CAD has %d Pin_Upper/Pin_Lower pairs.',size(cad.bodyPin,1));
@@ -95,4 +101,14 @@ function [V,F] = subsetMesh(V,F,nKeep)
 if ~isfinite(nKeep), return, end
 F = F(all(F <= nKeep,2),:);
 V = V(1:nKeep,:);
+end
+
+function c = toCellstr(x)
+% jsondecode gives [] for an empty JSON list, a char for one string and a cell for several.
+if isempty(x), c = {}; else, c = cellstr(string(x)); c = c(:).'; end
+end
+
+function v = getOr(s,f,d)
+v = d;
+if isfield(s,f), v = s.(f); end
 end

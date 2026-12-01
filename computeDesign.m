@@ -131,7 +131,7 @@ for k = 1:numel(gateNames)
 end
 
 design.inputs = in;
-design.provisional = [provisionalNotes(in,defaults,synthetic,geo), geometryNotes(cad)];
+design.provisional = [provisionalNotes(in,defaults,synthetic,geo), geometryNotes(cad), caseNotes(cases)];
 design.mass = mass;
 design.referenceCG = cg;
 design.referenceInertiaCG = Icg;
@@ -140,14 +140,17 @@ design.boxCG = boxCG;
 design.spec = spec;
 design.seed = seed;
 design.mounts = mounts;
-design.stiffness = struct('axialK',mounts.axialK,'shearK',mounts.shearK, ...
-    'ratio',mounts.shearK(1)/mounts.axialK(1),'axialC',mounts.axialC,'shearC',mounts.shearC, ...
+design.stiffness = struct('axialK',mounts.axialK,'shearK',mounts.shearKNominal, ...
+    'ratio',mounts.shearKNominal(1)/mounts.axialK(1),'axialC',mounts.axialC,'shearC',mounts.shearC, ...
+    'guideK',mounts.shearK,'lossFactor',mounts.lossFactor, ...
     'zeroForcePinLength',mounts.zeroForcePinLength,'preloadForce',mounts.preloadForce);
 design.elements = mounts.el;
 design.search = search;
 design.dampingSearch = dampingSearch;
 design.damping = struct('zeta',in.damping.zeta,'solved',in.solveStiffness && in.solveDamping, ...
-    'axialC',mounts.axialC,'shearC',mounts.shearC);
+    'model',lower(in.damping.model),'reference',lower(in.damping.ratioReference), ...
+    'axialC',mounts.axialC,'shearC',mounts.shearC,'lossFactor',mounts.lossFactor, ...
+    'modalZeta',[cases.modalDamping]);
 design.window = window;
 design.cases = cases;
 design.spring = springSummary(cases,in);
@@ -246,7 +249,8 @@ spec.f = E(:,1).';
 spec.T = E(:,2).';
 spec.axis = E(:,3).';
 spec.zeta = zeta;
-spec.r = arrayfun(@(T) ceilingRatio(T,zeta),spec.T);
+spec.model = lower(in.damping.model);
+spec.r = arrayfun(@(T) ceilingRatio(T,zeta,spec.model),spec.T);
 spec.ceiling = spec.f./spec.r;                  % f_n,max for each excitation
 axisCeiling = inf(1,6);                         % x y z rx ry rz
 for i = 1:numel(spec.f)
@@ -262,12 +266,21 @@ spec.governingHz = in.margin*axisCeiling;       % design target per axis
 spec.margin = in.margin;
 end
 
-function r = ceilingRatio(T,zeta)
+function r = ceilingRatio(T,zeta,model)
 % Frequency ratio r = f_exc/f_n at which base-excitation T equals the target.
 % Undamped: r = sqrt(1 + 1/T). With damping, solve the damped curve above sqrt(2).
+% Viscous: T = sqrt((1+(2 zeta r)^2)/((1-r^2)^2+(2 zeta r)^2)) (V eq 5.6).
+% Hysteretic, loss factor eta = 2 zeta (same damping at resonance):
+%   T = sqrt((1+eta^2)/((1-r^2)^2+eta^2)), which falls as 1/r^2 at high r.
+if nargin < 3, model = 'viscous'; end
 r = sqrt(1 + 1/T);
 if zeta > 0 && T < 1
-    Tr = @(r) sqrt((1+(2*zeta*r)^2)/((1-r^2)^2+(2*zeta*r)^2)) - T;
+    if strcmp(model,'hysteretic')
+        eta = 2*zeta;
+        Tr = @(r) sqrt((1+eta^2)/((1-r^2)^2+eta^2)) - T;
+    else
+        Tr = @(r) sqrt((1+(2*zeta*r)^2)/((1-r^2)^2+(2*zeta*r)^2)) - T;
+    end
     if Tr(1e3) > 0
         error('Transmissibility target %.3g is unreachable with damping ratio %.3g.',T,zeta);
     end
@@ -472,7 +485,7 @@ end
 
 function ok = softGatesPass(c)
 g = c.gates;
-ok = g.stableModes && g.seated && g.clearance && g.rotation && g.travel;
+ok = g.stableModes && g.seated && g.clearance && g.rotation && g.travel && g.spring;
 if isfield(g,'contact'), ok = ok && g.contact; end
 end
 
@@ -524,6 +537,26 @@ if startsWith(s.sensorSource,'default')
 end
 end
 
+function notes = caseNotes(cases)
+notes = {};
+for c = cases
+    isAll = c.checkAxis == 0;
+    over = isAll & max(c.Trot,[],2).' > c.Ttarget;
+    if any(over) && ~isempty(c.Trot)
+        notes{end+1} = sprintf(['%s: body rotation per chassis rotation exceeds the T target at %s Hz ' ...
+            '(worst %.2f). Not gated unless gateRotationInput = true.'],c.caseName, ...
+            mat2str(c.checkHz(over)),max(c.Trot(over,:),[],'all')); %#ok<AGROW>
+    end
+end
+if any([cases.meshSkipped])
+    notes{end+1} = ['Mesh clearance was skipped (hull travel above meshTravelCap) in at least one case; ' ...
+        'the conservative screen bound was used, so the clearance result may be pessimistic.'];
+end
+if ~isempty(cases(1).springCheck) && ~cases(1).springCheck.checked
+    notes{end+1} = 'Spring free/solid length not set: coil fit and buckling are not gated.';
+end
+end
+
 function s = springSummary(cases,in)
 s.peakStroke = max([cases.compressionStroke],[],'all');
 s.peakRebound = max([cases.reboundStroke],[],'all');
@@ -531,7 +564,8 @@ s.peakCompressionFromFree = max([cases.peakCompressionFromFree],[],'all');
 s.maxStaticCompression = max([cases.staticCompression],[],'all');
 s.minLoadedCoilAboveSolid = s.peakStroke + in.springReserve;
 s.minFreeCoilAboveSolid = s.peakCompressionFromFree + in.springReserve;
-s.unseated = any(isfinite([cases.firstUnseatedTime]));
+s.unseated = any(isfinite([cases.firstUnseatedTime])) || ~all(arrayfun(@(c) c.gates.seated,cases));
+s.check = [cases.springCheck];
 end
 
 %% ===================== forward model =====================
@@ -540,12 +574,21 @@ mounts.axialK = kA(:).*ones(4,1);
 mounts.shearK = kS(:).*ones(4,1);
 assert(all(mounts.axialK > 0 & mounts.shearK >= 0), ...
     'Mounts need positive axial stiffness and nonnegative guide stiffness.');
+mounts.shearKNominal = mounts.shearK;
+model = lower(in.damping.model);
+assert(any(strcmp(model,{'viscous','hysteretic'})),'damping.model must be ''viscous'' or ''hysteretic''.');
+mounts.lossFactor = zeros(4,1);                 % hysteretic loss factor per mount (0 = viscous)
 switch lower(in.damping.mode)
     case 'ratio'
+        % Starting point: each mount as an SDOF carrying a quarter of the mass.
+        % With ratioReference = 'bounce' the whole set is rescaled below so the
+        % bounce mode has exactly the requested ratio.
         m4 = geo.mass/4;
         mounts.axialC = 2*in.damping.zeta*sqrt(mounts.axialK*m4);
         mounts.shearC = 2*in.damping.zeta*sqrt(mounts.shearK*m4);
+        if strcmp(model,'hysteretic'), mounts.lossFactor(:) = 2*in.damping.zeta; end
     case 'absolute'
+        assert(strcmp(model,'viscous'),'Hysteretic damping needs damping.mode = ''ratio''.');
         mounts.axialC = in.damping.axialC(:).*ones(4,1);
         mounts.shearC = in.damping.shearC(:).*ones(4,1);
     otherwise
@@ -638,6 +681,62 @@ end
 el.extraF0 = extraF0;
 el.conN0 = conN0;
 mounts.el = el;
+
+% Guide stiffness basis. 'guide': shearK is a separate guide element and the
+% compressed pin-ended coil adds its own -F/L lateral softening (mountState).
+% 'inSitu': shearK is the lateral rate measured on the loaded coil in place, which
+% already includes that softening, so F/L is added back to the guide to avoid
+% counting it twice (exact at the preload gravity, approximate in the other case).
+switch lower(in.mounts.shearKBasis)
+    case 'guide'
+    case 'insitu'
+        mounts.shearK = mounts.shearKNominal + mounts.preloadForce./L0;
+    otherwise
+        error('mounts.shearKBasis must be ''guide'' or ''inSitu''.');
+end
+
+% Damping reference. The ratio is set on the bounce mode at the preload gravity
+% (how a hammer test on the assembled box measures it), not per mount: a per-mount
+% ratio from m/4 gives modal ratios well away from the nominal on rocking modes.
+% Hysteretic mounts also need an equivalent viscous rate for the time response:
+% eta*k/omega_bounce, which matches the loss per cycle at the bounce frequency.
+mounts.bounceHz = NaN;
+mounts.referenceZeta = NaN;
+isRatio = strcmpi(in.damping.mode,'ratio');
+if isRatio && (strcmpi(in.damping.ratioReference,'bounce') || strcmp(model,'hysteretic'))
+    [wb,zb] = bounceReference(geo,mounts,geo.mass,gDatum);
+    mounts.bounceHz = wb/(2*pi);
+    if strcmpi(in.damping.ratioReference,'bounce')
+        scale = in.damping.zeta/zb;
+        mounts.axialC = scale*mounts.axialC;
+        mounts.shearC = scale*mounts.shearC;
+        mounts.lossFactor = scale*mounts.lossFactor;
+        zb = in.damping.zeta;
+    elseif ~any(strcmpi(in.damping.ratioReference,{'mount','bounce'}))
+        error('damping.ratioReference must be ''bounce'' or ''mount''.');
+    end
+    if strcmp(model,'hysteretic')
+        mounts.axialC = mounts.lossFactor.*mounts.axialK/wb;
+        mounts.shearC = mounts.lossFactor.*mounts.shearKNominal/wb;
+    end
+    mounts.referenceZeta = zb;
+end
+end
+
+function [wb,zb] = bounceReference(geo,mounts,W,g)
+% Bounce-mode natural frequency and modal damping ratio at the preload gravity.
+[~,R,eq] = loadedEquilibrium(geo.cg,mounts,[0;0;-W*g]);
+K = (eq.K + eq.K.')/2;
+M = blkdiag(geo.mass*eye(3), R*geo.Icg*R.');
+[Phi,D] = eig(K,M);
+lambda = diag(D);
+assert(all(lambda > 0),'Damping reference: the mounts give an unstable mode at the preload gravity.');
+m = diag(Phi.'*M*Phi);
+[~,b] = max(geo.mass*Phi(3,:).'.^2./m);
+wb = sqrt(lambda(b));
+phi = Phi(:,b);
+% Frequency-domain damping: viscous C (hysteretic mounts are not in C) plus D/omega.
+zb = (wb*(phi.'*eq.C*phi) + phi.'*eq.D*phi)/(2*wb^2*m(b));
 end
 
 function w = elementDatumWrench(el,cg,extraF0,conN0)
@@ -678,6 +777,7 @@ names = {'caseName','gravity','equilibrium','cg','rotation','M','K','C','Kb','Cb
     'sampledGapLowerBound','limitingPart','limitingPartID','clearanceMethod','screenStaticGap', ...
     'screenSampledGap','gapTime','gapHistory','gapTimeOfMinimum','gapWitness','staticGapWitness', ...
     'clearanceAllowance','firstUnseatedTime','elementStatic','elementResponse','slope','sineDwell', ...
+    'D','Ceq','Db','TrotSensor','TrotSensorCurve','sensorChassis','dwell','meshSkipped','springCheck', ...
     'gates','pass'};
 c = cell2struct(cell(numel(names),1),names,1);
 end
@@ -697,6 +797,8 @@ c.elementStatic = eq.el;
 K = (eq.K + eq.K.')/2;
 C = eq.C;
 M = blkdiag(geo.mass*eye(3), R*geo.Icg*R.');
+c.D = eq.D;
+c.Ceq = eq.Ceq;
 [Phi,D] = eig(K,M);
 [lambda,order] = sort(diag(D));
 Phi = Phi(:,order);
@@ -719,7 +821,9 @@ end
 c.M = M; c.K = K; c.C = C;
 c.modeHz = wn/(2*pi);
 c.modeShapes = Phi;
-c.modalDamping = diag(Phi.'*C*Phi)./(2*wn.*modalMass);
+% Modal damping ratio: viscous part plus hysteretic part D/omega (non-proportional
+% damping is projected on the undamped modes, which is fine for light damping).
+c.modalDamping = (wn.*diag(Phi.'*C*Phi) + diag(Phi.'*eq.D*Phi))./(2*wn.^2.*modalMass);
 c.verticalMassFraction = pZ;
 c.modalEnergy = energy;
 c.modeLimitHz = in.margin*modeCeiling;
@@ -732,7 +836,12 @@ Kg = [zeros(3), skew(fg); zeros(3,6)];
 c.G = G;
 c.Kb = K*G + Kg;
 c.Cb = C*G;
+c.Db = c.D*G;
 S = pointJacobian(R*(geo.sensor-geo.cg));
+% Chassis point at the sensor's loaded position. Chassis rotation inputs act about
+% the simulation-frame origin (G above), so a measured rotation input must be
+% expressed about the same origin.
+c.sensorChassis = p + R*(geo.sensor-geo.cg);
 n = numel(spec.f);
 c.checkHz = spec.f;
 c.checkAxis = spec.axis;
@@ -742,7 +851,8 @@ c.Taxis = zeros(n,3);
 c.Tworst = zeros(1,n);
 c.Trot = zeros(n,3);
 for i = 1:n
-    [c.T(i),c.Taxis(i,:),c.Tworst(i),c.Trot(i,:)] = responseAt(c,S,2*pi*spec.f(i),spec.axis(i));
+    [c.T(i),c.Taxis(i,:),c.Tworst(i),c.Trot(i,:),c.TrotSensor(i,:)] = ...
+        responseAt(c,S,2*pi*spec.f(i),spec.axis(i),in.gateRotationInput);
 end
 c.Tok = c.T <= spec.T;
 strict = spec.T >= 1;                           % PDS: T < 1, not <= 1
@@ -761,23 +871,34 @@ if withCurve
     c.Tcurve = zeros(nf,1);
     c.TcurveAxis = zeros(nf,3);
     c.TrotCurve = zeros(nf,3);
+    c.TrotSensorCurve = zeros(nf,3);
     for i = 1:nf
-        [~,c.TcurveAxis(i,:),c.Tcurve(i),c.TrotCurve(i,:)] = responseAt(c,S,2*pi*c.freqGrid(i),0);
+        [~,c.TcurveAxis(i,:),c.Tcurve(i),c.TrotCurve(i,:),c.TrotSensorCurve(i,:)] = ...
+            responseAt(c,S,2*pi*c.freqGrid(i),0,false);
     end
 end
 end
 
-function [Tsel,Taxis,Tworst,Trot] = responseAt(c,S,w,axis)
+function [Tsel,Taxis,Tworst,Trot,TrotSensor] = responseAt(c,S,w,axis,gateRotation)
 % Chassis acceleration -> sensor acceleration. Tworst is the largest singular
 % value over the three translational inputs. Trot: body rotation per chassis
-% rotation about x (roll), y (pitch), z (yaw).
-Hq = (c.K - w^2*c.M + 1i*w*c.C)\(c.Kb + 1i*w*c.Cb);
+% rotation about x (roll), y (pitch), z (yaw). TrotSensor: sensor acceleration
+% per chassis acceleration at the same point when the chassis rotates about x, y
+% or z (the off-CG lid sensor feels chassis pitch and roll as translation); it
+% depends on where the rotation axis is (the sim origin) and is reported only.
+% With gateRotation, axis 0 ("all axes") takes the worst of Tworst and Trot.
+if nargin < 5, gateRotation = false; end
+Hq = hq(c,w);
 Hs = S*Hq(:,1:3);
 Taxis = vecnorm(Hs,2,1);
 Tworst = norm(Hs,2);
 Trot = vecnorm(Hq(4:6,4:6),2,1);
+lever = vecnorm(skew(c.sensorChassis).',2,1);   % |e_k x r| for k = x, y, z
+TrotSensor = vecnorm(S*Hq(:,4:6),2,1)./max(lever,1e-3);
+TrotSensor(lever < 1e-3) = 0;                    % sensor on the rotation axis: no input there
 if axis == 0
     Tsel = Tworst;
+    if gateRotation, Tsel = max([Tworst, Trot]); end
 elseif axis <= 3
     Tsel = Taxis(axis);
 else
@@ -785,12 +906,19 @@ else
 end
 end
 
+function H = hq(c,w)
+% Steady-state pose of the payload per unit chassis pose (6x6) at frequency w.
+% Viscous damping C and hysteretic damping D (imaginary stiffness).
+H = (c.K - w^2*c.M + 1i*(w*c.C + c.D))\(c.Kb + 1i*(w*c.Cb + c.Db));
+end
+
 function c = timeResponse(c,geo,mounts,in,motion,cad,stride)
-K = c.K; C = c.C; M = c.M; Kb = c.Kb; Cb = c.Cb; G = c.G; eq = c.equilibrium;
+eq = c.equilibrium;
 el = mounts.el;
-c.clearanceAllowance = clearanceAllowance(in);
+Ct = c.C + c.Ceq;                               % time domain: hysteretic mounts as equivalent viscous
+c.clearanceAllowance = clearanceAllowance(in,cad);
 if ~c.stableModes
-    c = skippedResponse(c,mounts,'skipped: unstable modes');
+    c = skippedResponse(c,mounts,in,'skipped: unstable modes');
     return
 end
 sampleStep = 1/(40*max([in.inputBandwidthHz, in.chirpHz, c.modeHz.']));
@@ -802,7 +930,8 @@ if el.nonlinear
     [time,state] = ode45(@(t,y) nonlinearRhs(t,y,motion,nl),time,y0,opts);
     c.elementResponse = elementHistory(time,state,motion,nl);
 else
-    rhs = @(t,y) [y(7:12); M\(mountInput(motion(t),Kb,Cb) - C*y(7:12) - K*y(1:6))];
+    K = c.K; M = c.M; Kb = c.Kb; Cb = Ct*c.G;
+    rhs = @(t,y) [y(7:12); M\(mountInput(motion(t),Kb,Cb) - Ct*y(7:12) - K*y(1:6))];
     [time,state] = ode45(rhs,time,zeros(12,1),opts);
 end
 baseMotion = zeros(numel(time),6);
@@ -811,40 +940,72 @@ for k = 1:numel(time)
     baseMotion(k,:) = mk(:,1).';
 end
 pose = state(:,1:6);
-relativePose = pose - baseMotion*G.';
-lengths = eq.length.' + relativePose*eq.lengthGradient.';
-minLength = min(lengths,[],1).';
-maxLength = max(lengths,[],1).';
 c.time = time;
 c.pose = pose;
 c.baseMotion = baseMotion;
-c.pinLength = lengths;
+
+% Synthetic input: a swept transient never reaches steady state at the lightly
+% damped isolator modes, so add steady resonance dwells at the same amplitudes
+% (frequency domain, phases chosen for the worst case). The gates take the worse
+% of the transient and the dwells. A measured chassisMotion is used as given.
+c.dwell = [];
+dwellPose = zeros(0,6); dwellBase = zeros(0,6);
+if isempty(in.chassisMotion) && in.steadyStateDwell
+    c.dwell = steadyDwell(c,eq,in);
+    dwellPose = c.dwell.pose; dwellBase = c.dwell.base;
+end
+nT = numel(time);
+allPose = [pose; dwellPose];
+allBase = [baseMotion; dwellBase];
+relativePose = allPose - allBase*c.G.';
+lengths = eq.length.' + relativePose*eq.lengthGradient.';
+c.pinLength = lengths(1:nT,:);
+minLength = min(lengths,[],1).';
+maxLength = max(lengths,[],1).';
 c.staticCompression = mounts.zeroForcePinLength - eq.length;
 c.compressionStroke = max(0,eq.length-minLength);
 c.reboundStroke = max(0,maxLength-eq.length);
 c.peakCompressionFromFree = c.staticCompression + c.compressionStroke;
 c.maxRelRotationDeg = rad2deg(max(vecnorm(relativePose(:,4:6),2,2)));
-firstUnseated = find(any(lengths >= mounts.zeroForcePinLength.',2),1);
+unseatedRows = any(lengths >= mounts.zeroForcePinLength.',2);
+firstUnseated = find(unseatedRows(1:nT),1);
 c.firstUnseatedTime = NaN;
 if ~isempty(firstUnseated), c.firstUnseatedTime = time(firstUnseated); end
 % Clearance. 'mesh': exact separation of the posed moving and fixed CAD meshes, so
-% the direction of motion counts. 'screen': the old conservative bound (reference
+% the direction of motion counts. 'screen': the conservative bound (reference
 % gap minus the largest displacement in any direction), kept for comparison.
 % The field names staticGapLowerBound / sampledGapLowerBound are kept for the app;
 % with 'mesh' they hold the measured static and sampled-minimum separations.
-[c.screenStaticGap,c.screenSampledGap,screenPart] = ...
-    clearanceScreen(cad,geo.cg,c.cg,c.rotation,pose,baseMotion,stride);
+rowsT = (1:stride:nT).';
+rowsD = nT + (1:size(dwellPose,1)).';
+[c.screenStaticGap,screenT,partT] = clearanceScreen(cad,geo.cg,c.cg,c.rotation,allPose(rowsT,:),allBase(rowsT,:),1);
+c.screenSampledGap = screenT; screenPart = partT;
+if ~isempty(rowsD)
+    [~,screenD,partD] = clearanceScreen(cad,geo.cg,c.cg,c.rotation,allPose(rowsD,:),allBase(rowsD,:),1);
+    if screenD < screenT, c.screenSampledGap = screenD; screenPart = partD; end
+end
 c.clearanceMethod = lower(in.clearanceMethod);
+c.meshSkipped = false;
 switch c.clearanceMethod
     case 'mesh'
-        rows = (1:stride:numel(time)).';
-        [T,tr] = posedTransforms(geo.cg,c.cg,c.rotation,pose,baseMotion,rows);
+        % The exact mesh check costs time per pose and grows with travel, so the
+        % transient is sampled at 20 points per cycle of the highest mode (the dwells
+        % already hold the worst steady phasing at every mode).
+        dt = in.duration/max(1,nT-1);
+        meshStride = max(stride,floor(1/(20*max(c.modeHz)*dt)));
+        rowsT = (1:meshStride:nT).';
+        rows = [rowsT; rowsD];
+        [T,tr] = posedTransforms(geo.cg,c.cg,c.rotation,allPose,allBase,rows);
         gap = meshClearance(cad,T,tr,struct('maxTravel',in.meshTravelCap));
         if gap.skipped
-            % The sampled motion is so large that the exact mesh check would take hours
-            % (its pair search grows with the travel). The screen bound is conservative,
-            % and a response this large fails travel anyway.
-            c.clearanceMethod = sprintf('screen (mesh skipped: travel %.1f mm > cap %.1f mm)', ...
+            % The pair search grows with how far the moving hull travels from the CAD
+            % datum (static sag included), so past meshTravelCap it is skipped as too
+            % slow. The screen bound used instead is conservative (it can only report
+            % less gap), so this can fail a design the mesh check would pass, never the
+            % reverse. It does not imply the travel gate fails: that gate measures pin
+            % stroke from equilibrium. Flagged in design.provisional.
+            c.meshSkipped = true;
+            c.clearanceMethod = sprintf('screen (mesh skipped: hull travel %.1f mm from datum > cap %.1f mm)', ...
                 1e3*gap.travel,1e3*in.meshTravelCap);
             c.staticGapLowerBound = c.screenStaticGap;
             c.sampledGapLowerBound = c.screenSampledGap;
@@ -853,9 +1014,12 @@ switch c.clearanceMethod
             c.staticGapLowerBound = gap.static;
             c.sampledGapLowerBound = gap.minimum;
             c.limitingPart = gap.part;
-            c.gapTime = time(rows);
-            c.gapHistory = gap.history;
-            c.gapTimeOfMinimum = time(rows(gap.minIndex));
+            nRowsT = numel(rowsT);
+            c.gapTime = time(rowsT);
+            c.gapHistory = gap.history(1:nRowsT);
+            c.gapTimeOfMinimum = NaN;           % NaN: the minimum is in a steady dwell
+            if gap.minIndex <= nRowsT, c.gapTimeOfMinimum = time(rowsT(gap.minIndex)); end
+            if ~isempty(c.dwell), c.dwell.gap = gap.history(nRowsT+1:end); end
             c.gapWitness = gap.witness;
             c.staticGapWitness = gap.staticWitness;
         end
@@ -867,21 +1031,114 @@ switch c.clearanceMethod
         error('clearanceMethod must be ''mesh'' or ''screen''.');
 end
 c.limitingPartID = cad.partID(c.limitingPart);
-seated = c.seatedStatic && isempty(firstUnseated);
+seated = c.seatedStatic && ~any(unseatedRows);
+c.springCheck = springCheck(c,in);
 c.gates = struct( ...
     'isolation',c.isolationOK, ...
     'stableModes',c.stableModes, ...
     'seated',seated, ...
     'clearance',seated && c.sampledGapLowerBound - c.clearanceAllowance >= in.minGap, ...
     'rotation',c.maxRelRotationDeg < in.maxRotationDeg, ...
-    'travel',max([c.compressionStroke; c.reboundStroke]) <= in.travelBudget);
+    'travel',max([c.compressionStroke; c.reboundStroke]) <= in.travelBudget, ...
+    'spring',c.springCheck.ok);
 if el.nContact > 0
     c.gates.contact = all(c.elementStatic.conNormal > 0) && all(c.elementResponse.conMinNormal > 0);
 end
 c.pass = all(cell2mat(struct2cell(c.gates)));
 end
 
-function c = skippedResponse(c,mounts,why)
+function d = steadyDwell(c,eq,in)
+% Steady sinusoidal chassis motion at the synthetic amplitudes (all six axes at
+% once), at the frequency and input phases that maximise each mount's stroke and
+% each mode's response. Returns sampled poses over one cycle of each dwell plus
+% the stroke bound sum_j a_j |h_ij| (exact at the dwell, so the poses reach it).
+a = syntheticAmplitude();
+band = in.chirpHz;
+f = in.freqGrid(:);
+for k = 1:numel(c.modeHz)
+    f = [f; c.modeHz(k)*linspace(0.85,1.15,61).']; %#ok<AGROW>
+end
+f = unique(f(f >= band(1) & f <= band(2)));
+L = eq.lengthGradient;                          % 4x6: pin length per relative pose
+nf = numel(f);
+strokeF = zeros(4,nf);
+for i = 1:nf
+    Hrel = hq(c,2*pi*f(i)) - c.G;
+    strokeF(:,i) = abs(L*Hrel)*a;
+end
+[strokeBound,best] = max(strokeF,[],2);
+nPh = 16;
+ph = 2*pi*(0:nPh-1)/nPh;
+labels = {};
+freqs = [];
+U = zeros(6,0);
+for m = 1:4                                    % worst phasing for each mount's stroke
+    w = 2*pi*f(best(m));
+    h = L(m,:)*(hq(c,w) - c.G);
+    U(:,end+1) = a.*exp(-1i*angle(h(:))); %#ok<AGROW>
+    freqs(end+1) = f(best(m)); %#ok<AGROW>
+    labels{end+1} = sprintf('mount %d stroke',m); %#ok<AGROW>
+end
+for k = 1:numel(c.modeHz)                      % worst phasing for each in-band mode
+    if c.modeHz(k) < band(1) || c.modeHz(k) > band(2), continue, end
+    w = 2*pi*c.modeHz(k);
+    proj = c.modeShapes(:,k).'*c.M*(hq(c,w) - c.G);
+    U(:,end+1) = a.*exp(-1i*angle(proj(:))); %#ok<AGROW>
+    freqs(end+1) = c.modeHz(k); %#ok<AGROW>
+    labels{end+1} = sprintf('mode %d',k); %#ok<AGROW>
+end
+nd = size(U,2);
+pose = zeros(nd*nPh,6);
+base = zeros(nd*nPh,6);
+for j = 1:nd
+    H = hq(c,2*pi*freqs(j));
+    rows = (j-1)*nPh + (1:nPh);
+    pose(rows,:) = real(H*U(:,j)*exp(1i*ph)).';
+    base(rows,:) = real(U(:,j)*exp(1i*ph)).';
+end
+d = struct('freqHz',freqs,'label',{labels},'input',U,'pose',pose,'base',base, ...
+    'strokeBound',strokeBound,'strokeBoundHz',f(best),'gap',[]);
+end
+
+function a = syntheticAmplitude()
+% Synthetic chassis motion amplitudes: 0.5 mm per translation, 0.1 deg per rotation.
+% PLACEHOLDER until the measured input is supplied.
+a = [0.5e-3; 0.5e-3; 0.5e-3; deg2rad([0.10; 0.10; 0.10])];
+end
+
+function s = springCheck(c,in)
+% Realisability of the coil at each mount: it must not go solid (peak compression
+% from free plus reserve within free - solid length) and must not buckle at its
+% peak compression (Shigley eq 10-10/10-11, steel constants by default).
+sp = in.spring;
+s = struct('checked',false,'ok',true,'solidMargin',nan(4,1),'bucklingLimit',NaN, ...
+    'peakCompressionRatio',nan(4,1),'note','');
+if isempty(sp.freeLength) || isempty(sp.solidLength)
+    s.note = 'spring.freeLength / solidLength not set: coil fit and buckling not checked';
+    return
+end
+s.checked = true;
+L0 = sp.freeLength(:).*ones(4,1);
+Ls = sp.solidLength(:).*ones(4,1);
+s.solidMargin = (L0 - Ls) - (c.peakCompressionFromFree + in.springReserve);
+s.peakCompressionRatio = c.peakCompressionFromFree./L0;
+ok = all(s.solidMargin >= 0);
+if ~isempty(sp.meanDiameter)
+    lam = sp.endAlpha*L0./sp.meanDiameter(:);            % effective slenderness
+    C1 = sp.E/(2*(sp.E - sp.G));
+    C2 = 2*pi^2*(sp.E - sp.G)/(2*sp.G + sp.E);
+    limit = inf(4,1);
+    unstable = lam.^2 > C2;
+    limit(unstable) = C1*(1 - sqrt(1 - C2./lam(unstable).^2));
+    s.bucklingLimit = limit;
+    ok = ok && all(s.peakCompressionRatio < limit);
+else
+    s.note = 'spring.meanDiameter not set: buckling not checked';
+end
+s.ok = ok;
+end
+
+function c = skippedResponse(c,mounts,in,why)
 % Unstable linearisation: integrating it only grows without bound (and used to
 % stall the mesh clearance). Fail the time-domain gates without integrating.
 c.time = 0; c.pose = zeros(1,6); c.baseMotion = zeros(1,6);
@@ -891,20 +1148,27 @@ c.compressionStroke = inf(4,1); c.reboundStroke = inf(4,1);
 c.peakCompressionFromFree = inf(4,1); c.maxRelRotationDeg = inf;
 c.firstUnseatedTime = 0;
 c.clearanceMethod = why;
+c.meshSkipped = false;
 c.staticGapLowerBound = -inf; c.sampledGapLowerBound = -inf;
 c.screenStaticGap = -inf; c.screenSampledGap = -inf;
 c.limitingPart = 1; c.limitingPartID = 1;
+c.springCheck = springCheck(c,in);
 c.gates = struct('isolation',c.isolationOK,'stableModes',false,'seated',false, ...
-    'clearance',false,'rotation',false,'travel',false);
+    'clearance',false,'rotation',false,'travel',false,'spring',false);
 if mounts.el.nContact > 0, c.gates.contact = false; end
 c.pass = false;
 end
 
-function a = clearanceAllowance(in)
+function a = clearanceAllowance(in,cad)
 % Length taken off every measured gap before the clearance gate: fabrication and
-% assembly tolerance, structural deflection, and differential thermal growth.
+% assembly tolerance, structural deflection, differential thermal growth, and for
+% the mesh check the chord error of both tessellations (a faceted convex surface
+% lies inside the true one, so each side can be up to its tolerance closer).
 A = in.clearanceAllowance;
 a = A.fabrication + A.deflection + abs(A.alpha*A.deltaT*A.length);
+if strcmpi(in.clearanceMethod,'mesh') && isfield(cad,'meshTolerance')
+    a = a + 2*cad.meshTolerance;
+end
 end
 
 %% ===================== nonlinear elements (stops, contacts) =====================
@@ -914,7 +1178,7 @@ function nl = nonlinearModel(c,eq,el,mounts)
 % about their equilibrium state, so the zero state is the equilibrium.
 nl.M = c.M; nl.G = c.G;
 nl.K = (eq.Klin + eq.Klin.')/2;
-nl.C = eq.Clin;
+nl.C = eq.Clin + eq.Ceq;                        % hysteretic mounts as equivalent viscous
 Kg = c.Kb - c.K*c.G;                            % gravity tilt term
 nl.Kb = nl.K*c.G + Kg;
 nl.Cb = nl.C*c.G;
@@ -1024,7 +1288,8 @@ eq = c.equilibrium;
 if el.nonlinear
     nl = nonlinearModel(c,eq,el,mounts);
 else
-    nl = struct('M',c.M,'G',c.G,'K',c.K,'C',c.C,'Kb',c.Kb,'Cb',c.Cb,'el',el, ...
+    Ct = c.C + c.Ceq;
+    nl = struct('M',c.M,'G',c.G,'K',c.K,'C',Ct,'Kb',c.Kb,'Cb',Ct*c.G,'el',el, ...
         'Feq',zeros(6,1),'z0',zeros(0,1));
 end
 S = pointJacobian(c.rotation*(geo.sensor-geo.cg));
@@ -1071,14 +1336,14 @@ function c = slopeCheck(c,geo,mounts,in,cad,j)
 S = in.slopes;
 g = in.gravity(j);
 out = struct('rollDeg',{},'pitchDeg',{},'cgShift',{},'rotationDeg',{},'gap',{},'seated',{}, ...
-    'stopForce',{},'conNormal',{},'ok',{},'error',{});
+    'stopForce',{},'conNormal',{},'meshSkipped',{},'ok',{},'error',{});
 ok = true;
 for k = 1:size(S,1)
     r = deg2rad(S(k,1)); p = deg2rad(S(k,2));
     Rs = [1 0 0; 0 cos(r) -sin(r); 0 sin(r) cos(r)]*[cos(p) 0 sin(p); 0 1 0; -sin(p) 0 cos(p)];
     fg = geo.mass*(Rs.'*[0;0;-g]);
     o = struct('rollDeg',S(k,1),'pitchDeg',S(k,2),'cgShift',nan(3,1),'rotationDeg',NaN,'gap',NaN, ...
-        'seated',false,'stopForce',[],'conNormal',[],'ok',false,'error','');
+        'seated',false,'stopForce',[],'conNormal',[],'meshSkipped',false,'ok',false,'error','');
     try
         [pk,Rk,eqk] = loadedEquilibrium(geo.cg,mounts,fg);
         o.cgShift = pk - c.cg;
@@ -1087,11 +1352,16 @@ for k = 1:size(S,1)
         o.stopForce = eqk.el.stopForce;
         o.conNormal = eqk.el.conNormal;
         T = Rk; t = pk - Rk*geo.cg;
+        gp = struct('skipped',true);
         if strcmpi(in.clearanceMethod,'mesh')
-            gp = meshClearance(cad,T,t);
+            % Same cost guard as the time response: a large sway makes the pair
+            % search very slow, so fall back to the conservative screen bound.
+            gp = meshClearance(cad,T,t,struct('maxTravel',in.meshTravelCap));
             o.gap = gp.static;
-        else
+        end
+        if gp.skipped
             [o.gap,~,~] = clearanceScreen(cad,geo.cg,pk,Rk,zeros(1,6),zeros(1,6),1);
+            o.meshSkipped = strcmpi(in.clearanceMethod,'mesh');
         end
         availableGap = o.gap - c.clearanceAllowance;
         o.ok = o.seated && availableGap > 0 && availableGap >= in.slopeMinGap && ...
@@ -1210,7 +1480,11 @@ end
 function s = mountState(p,R,m,fg)
 s.residual = [fg; zeros(3,1)];
 s.K = zeros(6);
-s.C = zeros(6);
+s.C = zeros(6);                                 % viscous damping used in the frequency domain
+s.D = zeros(6);                                 % hysteretic damping (imaginary stiffness)
+s.Ceq = zeros(6);                               % viscous stand-in for D in the time domain
+eta = zeros(4,1);
+if isfield(m,'lossFactor'), eta = m.lossFactor; end
 s.length = zeros(4,1);
 s.axes = zeros(4,3);
 s.gaps = zeros(4,3);
@@ -1241,7 +1515,14 @@ for i = 1:4
     s.K = s.K + B.'*kt*B;
     % The torque arm rotates with the body; symmetric at equilibrium.
     s.K(4:6,4:6) = s.K(4:6,4:6) + dot(r,F)*eye(3) - r*F.';
-    s.C = s.C + B.'*ct*B;
+    if eta(i) > 0
+        % Hysteretic mount: loss in phase with velocity, proportional to the elastic
+        % rates of the coil and guide (not the geometric -F/L term).
+        s.D = s.D + eta(i)*(B.'*(seated*m.axialK(i)*axial + m.shearK(i)*guidePlane)*B);
+        s.Ceq = s.Ceq + B.'*ct*B;
+    else
+        s.C = s.C + B.'*ct*B;
+    end
     s.length(i) = L;
     s.axes(i,:) = n.';
     s.gaps(i,:) = dr.';
@@ -1342,12 +1623,22 @@ end
 end
 
 function motion = demoMotion(t,T,f)
-% Synthetic six-axis chirp: smooth start/end and distinct phases per channel.
-a = [0.5e-3; 0.5e-3; 0.5e-3; deg2rad([0.10; 0.10; 0.10])];
+% Synthetic six-axis linear chirp, distinct phases per channel. Flat envelope with
+% 10% raised-cosine tapers at each end, so every frequency in the band is driven at
+% full amplitude (a sin^2 envelope over the whole sweep left the 5 Hz isolator
+% modes at about 0.2 of it). A sweep this fast still cannot build a lightly damped
+% resonance up to steady state, which is why steadyDwell adds resonance dwells.
+a = syntheticAmplitude();
 phase = 2*pi*(f(1)*t + diff(f)*t^2/(2*T)) + (0:5).'*pi/3;
 phaseRate = 2*pi*(f(1) + diff(f)*t/T);
-env = sin(pi*t/T)^2;
-envRate = pi/T*sin(2*pi*t/T);
+Tt = 0.1*T;
+if t < Tt
+    env = (1 - cos(pi*t/Tt))/2; envRate = pi/(2*Tt)*sin(pi*t/Tt);
+elseif t > T - Tt
+    env = (1 - cos(pi*(T-t)/Tt))/2; envRate = -pi/(2*Tt)*sin(pi*(T-t)/Tt);
+else
+    env = 1; envRate = 0;
+end
 motion = [a.*env.*sin(phase), a.*(envRate.*sin(phase) + env*phaseRate.*cos(phase))];
 end
 

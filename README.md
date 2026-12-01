@@ -127,7 +127,7 @@ With `preload = 'auto'`, the model picks each spring's unloaded length so that t
 |---|---|
 | **Modes** | How does the body naturally vibrate? Six frequencies and mode shapes per gravity case. |
 | **Transmissibility** | Under steady shaking at one frequency, what fraction of chassis acceleration reaches the lid? The `all` axis setting takes the worst combination of the three input directions. Roll, pitch and yaw transmissibility are reported too. |
-| **Time response** | Over a chassis motion (by default an 18 s, 0.5–30 Hz six-axis chirp), how far do the springs compress and rebound? How close does the box come to the chassis? The posed CAD meshes are checked for actual separation. |
+| **Time response** | Over a chassis motion (by default an 18 s, 0.5–30 Hz six-axis chirp with a flat envelope), how far do the springs compress and rebound? How close does the box come to the chassis? The posed CAD meshes are checked for actual separation. A sweep this fast never builds a lightly damped mode up to steady state, so with the synthetic input the gates also use **steady resonance dwells** at the same amplitudes and the worst input phasing (`steadyStateDwell`). These raise the predicted stroke 2–5× over the old chirp. |
 
 ### 5. The search
 
@@ -145,7 +145,9 @@ The output is a set of **effective mount properties** (axial and shear stiffness
 
 `in.isolationCriterion` chooses how isolation is judged:
 - `'transmissibility'` checks T at the lid sensor against the targets. This is the PDS requirement and the setting all current results use. The app starts on it.
-- `'ceilings'` additionally requires every mode below a 1-DOF ceiling, which is more conservative. It is still the console default in `defaultInputs.m`. It finds no isolating stiffness for the coil designs checked at this mass, so set `'transmissibility'` explicitly for comparable results.
+- `'ceilings'` additionally requires every mode below a 1-DOF ceiling, which is more conservative. It finds no isolating stiffness for the coil designs checked at this mass, so it is no longer the default.
+
+Body rotation per chassis rotation (roll, pitch, yaw) is reported for every excitation. It exceeds the T target at 10–14 Hz on current layouts, which the report flags. `gateRotationInput = true` makes the all-axes excitation gate it too. Whether the PDS T applies to rotation is a requirements decision. Chassis rotation inputs act about the simulation-frame origin, so a measured rotation input has to be given about the same point.
 
 ### Extra load paths and checks (engine v2, 30 Nov)
 
@@ -162,6 +164,11 @@ All of these are off by default, so older runs are unchanged. Inputs use SI unit
 | `preloadBasis` | `'all'` sets the springs for box + payload. `'box'` sets them for the empty box, so a payload sags them. |
 | `meshTravelCap` | Above 15 mm of sampled travel, clearance falls back to the conservative screen. This stops large-motion candidates from stalling or exhausting memory. |
 | `progressFcn` | A progress callback for long solves. |
+| `damping.model` | `'viscous'` (default) or `'hysteretic'`: loss factor η = 2ζ, closer to a PE-foam damper. A viscous model overstates how much damping costs in isolation above resonance. |
+| `damping.ratioReference` | `'bounce'` (default): ζ is the modal damping ratio of the bounce mode at the preload gravity, the mode a hammer test measures. `'mount'`: the old per-mount ratio from m/4, which gives modal ratios of 0.09–0.23 at a nominal 0.10. |
+| `mounts.shearKBasis` | `'guide'` (default): shearK is a separate guide, and the compressed pin-ended coil adds its own −F/L lateral softening. `'inSitu'`: shearK was measured on the loaded coil in place, which already includes the softening, so it is not counted twice. Match this to how shearK is measured. |
+| `spring` | Coil free and solid length, mean diameter and end condition. When set, a `spring` gate checks that the coil never goes solid and does not buckle (Shigley). It is off until the coil is chosen. |
+| `steadyStateDwell` | Adds the resonance dwells to the synthetic input (default on). |
 
 For machine-specific overrides, put a `function in = localInputs(in)` on the MATLAB path. `defaultInputs` calls it on every run, including runs from the app.
 
@@ -186,6 +193,8 @@ A run can take its geometry from three sources:
 3. **Any saved version.** `in.fusionVersion` names a Branchboard branch and a version number. If no verified export exists, the BranchboardFusion add-in extracts that saved state into the ignored `project-tree/fusion-analysis.local/` cache. Later runs reuse it with Fusion closed. The engine checks that the geometry matches the requested version.
 
 The CAD choice sets geometry and mount locations only. Spring rates, payloads and extra load paths are set separately. The report always names the geometry source, version and export time. Setup details are in [fusion_link/README.md](fusion_link/README.md).
+
+**Export rules (fixed 1 Dec).** The sensor point is taken only from the moving box or an assembly joined to it. A SENSOR point on the chassis is ignored and named in the report, and two on the box is an error. Bodies placed directly in the root component count as fixed geometry. A rigid joint never pulls a chassis sub-assembly (anything holding a `_Pin_Lower`) into the moving set; such a joint is skipped and listed. The fixed-mesh cache is keyed on each body's volume, area and topology as well as its bounding box, so edits inside the box re-mesh. Meshes are tessellated to a 0.05 mm chord tolerance, and twice that is taken off every mesh gap. Exports made before these fixes need re-exporting to pick them up.
 
 **Frames.** Fusion Y is up. The simulation frame is x fore-aft, y lateral, z up, mapped from Fusion [Z, X, Y]. Ground (the track grouser bottoms) is at sim z = −18.5 mm.
 
@@ -317,7 +326,8 @@ The model has been exercised on the real CAD. Its predictions still need correla
 ## Provisional inputs
 
 These are flagged as `PROVISIONAL` in the report:
-- the synthetic chirp, which stands in for the measured step input;
+- the synthetic chassis input (chirp plus resonance dwells, 0.5 mm and 0.1° per axis), which stands in for the measured step input;
+- the coil fit and buckling gate, until the spring geometry is set;
 - excitation axes set to "all";
 - the 10 mm travel budget;
 - the gasket and pin densities;
