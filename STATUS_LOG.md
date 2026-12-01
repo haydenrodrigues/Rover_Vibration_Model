@@ -138,7 +138,7 @@ Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, spl
 
 | Path (relative to `Rover_Vibration_Model/`) | What |
 |---|---|
-| `README.md` | Main model documentation, executive summary (27 Nov), design Q&A, rocking study, outstanding tasks |
+| `README.md` | High-level guide (rewritten 1 Dec): current state and A/B/C comparison, quick start, repo map, how the model works, Fusion link, tools, condensed design history, limits and outstanding tasks. The full 27 Nov Q&A and rocking tables are in git history (commit 779d18f and earlier) |
 | `computeDesign.m`, `defaultInputs.m`, `loadCadGeometry.m`, `meshClearance.m` | Engine. `defaultInputs` field names: `in.mounts.axialK`, `in.mounts.shearK`, `in.damping.zeta`, `in.damping.zetaGrid`, `in.geometryFile`, `in.clearanceMethod` ('mesh' or 'screen'), `in.addedBodies` |
 | `IsolatorDesigner.mlapp` | GUI. Geometry comes from `defaultInputs` at startup; its *Load geometry* button only takes `.mat` snapshots |
 | `cad_live/` | Live Fusion export (Fusion add-in `fusion_link/RoverVibrationLink` writes it on every save of the assembly) |

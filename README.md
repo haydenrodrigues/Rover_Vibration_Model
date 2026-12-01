@@ -1,554 +1,360 @@
-# 7A rover isolator design model (STEP geometry)
+# 7A rover isolator design model
 
-> **New session? Read [STATUS_LOG.md](STATUS_LOG.md) first.** It holds the current state, the decision history, every idea floated with its status, and workflow traps.
+This repository sizes the four spring–damper mounts that isolate the **7A enclosure and the 7B thermal package** from the rover chassis. It reads the CAD assembly from Fusion and takes the vibration targets from the 7A PDS. It then finds mount stiffness and damping that isolate the box on Earth and Mars while keeping the springs seated and the box clear of the chassis.
 
-Refactored 26 Nov 2026 from `~/Downloads/7A-STEP-vibration` (original left untouched there; its bare-enclosure log is kept here as `baseline-run.txt`). The model now **solves for spring stiffness and damping ratio** from the excitation spec, rather than only reporting modes for a given stiffness and damping.
+It also holds the design studies that shaped the current layout options. Two tools sit on top of the model: **Isolator Designer**, a MATLAB app, and **Rover Branchboard**, a local web board that tracks CAD versions and design options.
+
+> **Starting a new session? Read [STATUS_LOG.md](STATUS_LOG.md) first.** It holds the current state, every number with the run that produced it, the decision history, the idea register and workflow traps. This README is the high-level guide. The status log is the detailed record.
+
+---
+
+## Where things stand (1 Dec 2026)
+
+**The concept is settled.** We use coil spring + damper isolators: four mounts, leaning 35° inboard, with about 1.5 N/mm per mount. Off-the-shelf elastomer, wire-rope and pad mounts are too stiff at our mass (about 1 kg per mount) and amplify at 10–14 Hz. The group chose coils on 13 Nov.
+
+**Translational isolation passes.** Every layout studied meets the 14 Hz target of T ≤ 0.30 on Earth and Mars. Mars sits on the limit, at about 0.30.
+
+**The open question is pitch rocking, and it comes down to where the mounts sit.** Mounts at the corners (x ≈ ±135 mm) put the pitch mode near 10 Hz. At that spacing the box rocks *more* than the chassis at 10–14 Hz. Moving stiffness inboard lowers the pitch mode. Spring angle and leaf springs don't fix it. The supergroup has to decide whether rocking near 10–14 Hz matters for what 7B and 7C carry. Three layouts are built in CAD and run through the model:
+
+| Option | What it is | Pitch T at 14 Hz (Earth / Mars) | Translation T at 14 Hz | Min. nominal gap | Main issue |
+|---|---|---|---|---|---|
+| **A** – raised-mount fork | Chamfered corners, mounts at the corners, raised to meet the 5 mm crossbar limit | 1.23 / 1.62 (amplifies) | 0.253 / 0.300 | 2.10 / 3.32 mm | Rocking. Strongly amplified at 10 Hz. |
+| **B** – inboard spring pockets | Square corners, inclined coil pockets at x ±107.5 mm | 0.54 / 0.65 | 0.257 / 0.300 | 1.48 / 2.42 mm | The +Z pockets clash with the 7B valve and evaporator. Costs 25.4 cm³ of sealed volume. Mars pitch is still 1.13 at 12 Hz. |
+| **C** – sliding bow springs | Keeps the chamfers. Adds one leaf bow per crossbar tunnel and softens the corner springs. | 0.65 / 0.74 | 0.274 / 0.294 | 2.94 / 4.01 mm | Halves the sideways support (lowest modes about 4.3 Hz). Friction at the crest. The 140 mm bow is 0.13 mm into the crossbar shoulder at full drop. Mars pitch is 1.35 at 12 Hz. |
+| B variant – split layout | B's inboard pins at −Z, A's chamfers kept at +Z | 0.70 / 0.90 | about 0.260 / 0.300 | not checked | A frequency-only screen. Needs a CAD build for fit and clearance. |
+
+The comparisons use the transmissibility criterion. Each row uses its own solved or study spring settings; see *Design history* for the sources. The original Integration 01 v8 layout gave pitch T of 1.03 / 1.35 with 4.2 mm gaps. Its mounts, however, hung 16.2 mm below the crossbar underside against a 5 mm limit, so Option A replaced it.
+
+**Settled.** Coil + damper. The 30–40° lean (35° in CAD). The 25 mm pin/spring length. The isolated body is 7A + 7B (3.91 kg). Mounts raised to meet the 5 mm crossbar rule. The transmissibility criterion is used for verdicts.
+
+**Open.** The corner layout (A / B / C). Damper design. Spring specification: the CAD coil's 1.5 mm wire gives about 8 N/mm. Use 1.0 mm wire with 2 active coils instead, about 1.46 N/mm. CAD materials: several 7A parts still default to steel, giving 4.67 kg in Fusion against 3.91 kg in the model. The 7C payload case. Travel stops for slopes. Measured chassis input.
+
+The supergroup material is in `studies/2026-11-28_raised_mount/`: `supergroup_evaluation.html` is the master write-up, and `7A_Isolation_Supergroup_Deck.pptx` has 18 slides with speaker notes.
+
+---
+
+## Quick start
+
+**MATLAB** (no Optimisation Toolbox needed; the app runs solves on `backgroundPool`):
 
 ```matlab
-d  = Rover_6DOF_STEP;                 % solve stiffness, print report, figures, animation
-in = defaultInputs;                   % edit the spec block, then:
-d  = Rover_6DOF_STEP(in);             % or Rover_6DOF_STEP(in,false) for no figures
-d  = computeDesign(in);               % engine only: no printing, no figures
-IsolatorDesigner                      % GUI (App Designer)
+d  = Rover_6DOF_STEP;                 % solve with defaults, print the report, draw figures and an animation
+in = defaultInputs;                   % the spec block: edit fields, then
+in.isolationCriterion = 'transmissibility';   % the criterion all current results use
+d  = Rover_6DOF_STEP(in,false);       % report only, no figures
+d  = computeDesign(in);               % engine only: returns the design struct, prints nothing
+IsolatorDesigner                      % the GUI
 ```
 
-## Rover Branchboard
+Choose which CAD the run uses (see *Geometry and the Fusion link*):
 
-On macOS, double-click **Rover Branchboard.app** in Finder. Keep the app beside the `project-tree` folder. It starts the local server and opens your default browser. Double-click again to reopen the same checkout. If startup fails, the launcher opens its log in TextEdit.
+```matlab
+roverCadModels                         % list catalog IDs: live, main-v8, a-v2, b-draft, c-draft, ...
+in.cadModel = 'b-draft';               % a catalog export
+in.fusionVersion = struct('branch','raised-mount','number',4);   % or any saved Fusion version
+```
 
-Branchboard requires Python 3.10+ and Git. You can also run `python3 project-tree/server.py` and open [Branchboard](http://127.0.0.1:8765). Use `--port` to choose a different port.
+To solve a mount design, leave `solveStiffness` and `solveDamping` on. To check a given design, turn them off and set `in.mounts.axialK`, `in.mounts.shearK` and `in.damping.zeta`. A full solve with mesh clearance takes 2–3 min; `in.clearanceMethod = 'screen'` takes about 30 s.
 
-- **Design tree** traces the Fusion layouts and MATLAB studies from left to right. Scroll inside the graph or use **Earlier** and **Later** to pan across the columns. Each record has CAD provenance, model results, parameters, source files and a next check. **Preview CAD** rotates the exported moving assembly mesh when a mesh is available. You can edit a record or use **New fork** to start one under the selected design. Edits write a reviewable `project-tree/design-overrides.json` in the checkout. Stage and commit that file to share the design updates. **Export design records** saves a JSON copy, and the shared starting data are in [branches.js](project-tree/branches.js).
-- **CAD history** shows one connected row per design in the same scrollable graph. Solid fork lines connect known source versions, including Option A v4 to B v1 and C v1. Dashed lines show project lineage when the exact Fusion copy point is unavailable. Select a saved version for its notes, test exports and Fusion shortcut. **Refresh from Fusion** updates the locally cached history from the running add-in.
-- **Open in Fusion** opens or activates the linked cloud document with the BranchboardFusion add-in running. **Fusion web** opens the Autodesk hub page. Cloud document IDs and links are stored in the local ignored `project-tree/fusion-links.local.json`. The CAD baseline in each record identifies the export used in its analysis. See [Fusion link setup](fusion_link/README.md#open-fusion-cloud-designs-from-branchboard).
-- **Git workspace** shows the actual checkout, changed and staged files, local branches and recent commits. It supports creating or switching branches, staging or unstaging files, committing, merging, fetching, fast-forward pulling, and pushing to configured remotes. The GitHub fork action uses an authenticated GitHub CLI and creates the hosted fork without cloning it or changing your remotes.
-- A design record can link to a local Git branch. Fusion versions and unsaved CAD are managed in Fusion. Resolve Git conflicts in your editor, then return to stage and commit the resolutions. The server listens only on the local loopback address.
+**Branchboard** (macOS; needs Python 3.10+ and Git). Double-click **Rover Branchboard.app** in Finder, or run `python3 project-tree/server.py` and open <http://127.0.0.1:8765>. If you downloaded the repo as a ZIP, macOS blocks the unsigned launcher the first time. Right-click it and choose **Open**.
 
-## Executive summary (27 Nov 2026)
+---
 
-**Bottom line.** We are using coil spring + damper isolators, which is the right concept. The v8 design passes every model check on Earth and Mars. The one real weakness is pitch rocking, and it is fixed by moving the four mounts inboard from x ±134 mm to about ±80–100 mm. That move changes the chopped-corner geometry, so **the corners should not be dimensioned yet**. Everything else the super group needs can go ahead now.
+## What's in the repo
 
-### Addressing challenges
+| Path | What it is |
+|---|---|
+| **Model** | |
+| `defaultInputs.m` | The spec block: densities, excitation targets, gravity cases, criterion, travel and clearance budget, mount settings, preload, optional load paths and slope cases. Values tagged PLACEHOLDER still need confirming. |
+| `computeDesign.m` | The engine: geometry → mass properties → loaded equilibrium → modes, transmissibility and time response → stiffness and damping search → feasibility window. No UI code. |
+| `Rover_6DOF_STEP.m` | Console front end: runs the engine, prints the report, draws the figures. |
+| `printDesignReport.m` | The text report. The app reuses it for its Report tab. |
+| `meshClearance.m` | Clearance gate: exact separation between the posed moving and fixed CAD meshes. |
+| `loadCadGeometry.m` | Reads a Fusion export folder or a `.mat` snapshot. |
+| `plotTransmissibility.m`, `plotModes.m`, `plotFeasibilityWindow.m`, `plotDesignSpace.m`, `animateResponse.m` | Plot helpers. Each takes an axes handle, so the console and the app share them. |
+| `roverCadModels.m`, `cad-models.json` | The CAD catalog: named exports for Main, Options A/B/C and the snapshot. |
+| `roverFusionHistory.m`, `roverFusionVersion.m`, `selectRoverFusionVersion.m` | Saved-version support: list Fusion history, extract and cache a saved version, and the app's picker. |
+| `IsolatorDesigner.mlapp` | The App Designer GUI. Its original build plan is in `IsolatorDesigner-plan.md`. |
+| **Geometry** | |
+| `cad_live/` | Written by the Fusion add-in on every save of the Main assembly. It currently holds the v8 export (26 Nov 17:22). Don't edit it. |
+| `Rover_STEP_geometry.mat` | A frozen snapshot of the 24 Nov STEP revision, without the 7B package. It is the fallback if `cad_live/` is empty. `baseline-run.txt` is the original bare-enclosure run. |
+| **Fusion and tools** | |
+| `fusion_link/RoverVibrationLink/` | Fusion add-in that exports the Main assembly to `cad_live/` on save. |
+| `fusion_link/BranchboardFusion/` | Fusion add-in that opens cloud documents from Branchboard and extracts saved versions for analysis. |
+| `fusion_link/README.md` | Setup and export rules for both add-ins. |
+| `project-tree/`, `Rover Branchboard.app` | Branchboard: a local Python server, web UI and macOS launcher. |
+| **Studies and records** | |
+| `studies/2026-11-27_rocking/` | Spring angle, leaf spring, mount position and payload study on the v8 geometry. |
+| `studies/2026-11-28_raised_mount/` | Option A/B/C exports and runs, the split-layout screen, `OptionC_PDS.md`, the supergroup page and deck. |
+| `studies/2026-11-30_engine_v2/` | Verification of the engine's stops, contacts, slopes, sine dwell and payload solve. |
+| `STATUS_LOG.md` | The running project record. Read this first. |
+| `HANDOVER_2026-11-30_optionB_engine_v2.md` | Handover for the Option B build and engine v2: CAD details, the stall diagnosis, and Fusion scripting notes. |
 
-| Challenge | Answer | Detail |
-| --- | --- | --- |
-| Are we set on the chopped-off corners? We need to dimension them. | **Freeze the shell, the 30–40° spring lean and the 25 mm pin length. Hold the corners and the mount fore-aft position.** | Rocking is only fixed by mount spacing. The corner plates exist to carry corner mounts, and moving the mounts to about ±80–100 mm puts them on the side walls. Pitch T at 14 Hz goes from 1.03 / 1.35 (Earth / Mars, amplifying) to 0.20 / 0.23, with all other checks unchanged. *Design questions and answers*, *Rocking and mount-layout study* |
-| Which isolator, and why were Fred's other options dropped? | **Coil spring + damper**, four mounts, about 1.5 N/mm each, ζ ≈ 0.08. Group decision, 13 Nov. | At about 1 kg per mount, off-the-shelf mounts run at 2–8% of rated load, so they are too stiff. Elastomer 13–18 Hz, T 2.2–3.2. Wire rope 45–63 Hz, T ≈ 1.1. Viscoelastic 109–154 Hz. Electronics-only Paulstra 22 Hz, T 1.65. Coils: 4.4–6.2 Hz, T 0.15–0.29. Still open: damper type, conical spring, travel stops. |
-| Leaf springs (Fred), plane parallel to the sides, for lateral restraint? | **No.** At most a bump-stop with a gap at the rear. | A leaf is about 1000× stiffer in its own plane than through its thickness. Parallel to the side walls it gives no lateral restraint and locks the body vertically and fore-aft, so isolation is lost (T ≈ 1). Lateral is not the tight direction: 9 mm to the tracks, against 4.1 mm fore-aft at the rear. |
-| Is there a better spring angle for rocking? | **No. Keep 30–40°.** | Steeper angles help Earth only at ≥ 50° (14–21 mm sag), don't help Mars, and fail the translation targets with realistic coils. Aiming the spring axes at the CG would need about 82°. The elastic-centre version is a compound angle, about 35° lateral and about 9° fore-aft. It reduces coupling but does not cure pitch amplification. |
-| Zoom out: is this the best design, and would a rehaul help? | **No rehaul beats it.** The flaw was the layout, not the concept. | Silicone shear mounts creep, wire rope is too stiff, a CG-height mount can't serve both the empty and 2 kg payload cases, and hanging or active isolation adds complexity and clashes with the payload. Extra rocking measures, ranked: (1) mounts inboard, verified; (2) dampers outboard and springs inboard; (3) lower the CG, e.g. batteries on the floor; (4) bump-stops with a gap at the rear. |
+---
 
-### What unblocks the rest of the super group
+## How the model works
 
-| Who | Action | Why |
-| --- | --- | --- |
-| **7C (payload)** | Ceiling is **149 mm** above the lid, not 150. Send the payload's **mass, CG, inertia and lid fixing footprint** from SolidWorks *Mass Properties*. No STEP pipeline is needed. Say whether the payload is rigid or has its own soft mounts. | The 7A stack plus hp = 150 gives 250.8 mm against H ≤ 250. Payload runs will use a box sweep across the spec range (0 / 1 / 2 kg, low and high CG, distributed and lumped mass, ±10 mm offset, 300 mm long at full size), which covers any payload in the spec. |
-| **PM / structure** | Dimension the outer shell now. Leave the corner chamfers and mount positions parametric until the inboard mounts are checked in Fusion. | See the first row above. |
-| **Christoph (chassis)** | Three questions. (1) Width is **274 mm** against W ≤ 250: the rear drive-shaft hubs stick out about 12 mm past each track, and the shaft looks duplicated about 9 mm apart in the STEP. (2) Track/steering height is **102.3 mm** against hs ≤ 100. (3) Core width is **144 mm** against the brief's w ≥ 160 (his GEO-2 says ≤ 150). Also ask whether the **40 kg static load** goes through the isolators. | (1) and (2) are supplied chassis. (3) needs a written ruling. The load path could change the mount design. |
-| **7A (us)** | Set the lid, wedge, chamfer plates and doublers to **aluminium** in Fusion: they are currently steel, which reads 4.67 kg where the model has 3.91 kg. Check that the ±80–100 mm mounts clear the crossbeams. Fix the `meshClearance` crash. Measure the coil's sideways stiffness and damping. | Mass drives spring sag. The crash blocks checking the current corner layout with a payload. |
-
-### Status against the brief (v8)
-
-- **Pass:** L 349.6 (0.4 mm spare), H 164.9, lc 50.0 (on the limit), hc,1 43.7, ground clearance 57.1, track gaps 9.0 / 9.1, static gap 5.0 mm. Body-only CG is in plan (+1.7, −0.8 mm) and about 84 mm above ground.
-- **Fail (chassis):** W 274.1, hs 102.3.
-- **Fail (brief vs PDS):** core width w 144.
-- **Open:** the 12 kg total mass and the full-rover CG, because the chassis mass is not in the export.
-- **Vibration (v8, transmissibility criterion):**
-  - T at 14 Hz: 0.252 Earth, **0.300 Mars** (on the limit, about 0.00002 headroom; +10% stiffness raises it to about 0.34);
-  - minimum moving gap 4.17 / 4.14 mm;
-  - static sag 7.97 mm on Earth;
-  - all gates pass.
-- **With a 2 kg payload (mounts at ±80 mm):** all gates pass, with about 13 mm of total static spring compression on Earth. Check the coil's solid length or preload it.
-
-### Biggest risks and caveats
-
-1. Mars has no isolation margin at 14 Hz. At 12 Hz, the 9A-measured dominant frequency, Mars T is about 0.46, so whether 14 Hz is the right target frequency matters.
-2. The sideways guide stiffness (1.2× axial) is assumed, and no hardware provides it yet. The ±80 mm rocking fix holds at 0.5× as well.
-3. The chassis input is a synthetic sweep. The 30 mm obstacle test has not been modelled through the chassis.
-4. Clearance is checked on nominal rigid geometry only, with no tolerance, thermal growth or deflection.
-5. Which isolation criterion governs is still undecided. `'ceilings'` fails this design (it needs all modes ≤ 5.28 Hz); `'transmissibility'` passes it.
-
-### One-paragraph version 
-
-> We model the enclosure and the attached 7B thermal package as one rigid body on four inclined coil-spring/damper mounts. The model is driven live from the Fusion assembly. The v8 design meets all three transmissibility targets and keeps more than 4 mm of clearance on Earth and Mars, although Mars sits exactly on the 14 Hz limit. Off-the-shelf elastomer, wire-rope and pad isolators are too stiff at our mass, which is why the group chose coils. Neither the spring angle nor leaf springs fix the one weakness, pitch rocking. Moving the mounts inboard to about ±80–100 mm does fix it, at no cost elsewhere, so we should freeze the shell and the spring angle but hold the corner details until that move is checked in Fusion. Next we need measured mount stiffness and damping, a measured chassis input over the 30 mm step, and a clearance check through the real travel envelope.
-
-## Files
-
-| File | Role |
-| --- | --- |
-| `defaultInputs.m` | Spec block: densities, excitations `[f_exc, T_target, axis]`, margin, travel/clearance budget, damping, preload, gravity cases, chassis motion. Values tagged PLACEHOLDER must be confirmed. |
-| `computeDesign.m` | Engine. Excitations → ceilings `f_n,max = f_exc/r(T, ζ)` → governing `f_n` per axis (× margin) → 1-DOF seed `k = m(2πf)²` → stiffness solve → forward model (modes, transmissibility, time-domain travel/clearance) → feasibility window. |
-| `Rover_6DOF_STEP.m` | Console front-end: report + figures. Accepts the old `(showAnimation, addedBodies, chassisMotion)` call. |
-| `printDesignReport.m` | The console report for a design struct. The GUI uses it for its Report tab. |
-| `IsolatorDesigner.mlapp` | GUI (App Designer). See below. Build plan: `IsolatorDesigner-plan.md`. |
-| `plotTransmissibility.m`, `plotModes.m`, `plotFeasibilityWindow.m`, `plotDesignSpace.m` (ζ vs stiffness), `animateResponse.m` | Plot helpers. Each takes an axes handle, so a GUI can reuse them. |
-| `meshClearance.m` | Clearance gate. Exact triangle-to-triangle separation between the posed moving mesh and the fixed mesh at every sampled pose, so the direction of motion counts. Pure MATLAB, no compiler. |
-| `loadCadGeometry.m` | Reads the geometry: the live Fusion export in `cad_live/` (default) or a `.mat` snapshot. |
-| `fusion_link/` | **RoverVibrationLink** Fusion add-in. It re-exports the geometry to `cad_live/` on every save of the assembly. See `fusion_link/README.md`. |
-| `cad_live/` | Generated by the add-in: `geometry.json` plus moving/fixed meshes. Do not edit. |
-| `Rover_STEP_geometry.mat` | Frozen CAD snapshot (24 Nov STEP revision). Used as a fallback, or when `in.geometryFile` points at it. |
-| `studies/2026-11-27_rocking/` | Mount angle, leaf-spring, mount-position and payload study (see *Rocking and mount-layout study*). |
-
-## How the model works (codebase overview, 27 Nov 2026)
-
-*This section was adapted from the "Codebase Summary" page in Notion (DMT / Vibrations Analysis / … / Vibration Model / PM Q&A). Line references point into the code as it stood on 27 Nov 2026.*
-
-`Rover_Vibration_Model` is a **sizing tool for the four mounts that isolate the 7A enclosure and the attached 7B package from the chassis**. You give it the CAD assembly, the vibration targets and an assumed chassis motion. It predicts how the enclosure moves, then searches for mount stiffness and damping values that reduce vibration while keeping the springs seated and the enclosure clear of the chassis.
-
-The current MATLAB model was rerun on the live Fusion v8 export with the `transmissibility` criterion. It reproduced the documented candidate and passed all six model checks on Earth and Mars. **The main result for the supervisor is that the layout has a viable nominal candidate worth testing.** The main qualification is that the Mars prediction sits almost exactly on the 14 Hz target, and the clearance and travel predictions use a synthetic input in place of the 30 mm obstacle test.
+The model is a **sizing tool**. Given the CAD, the vibration targets and an assumed chassis motion, it predicts how the isolated body moves. It then searches for mount stiffness and damping values that cut vibration while keeping the springs seated and the box clear of the chassis.
 
 **Pipeline:** Fusion assembly → moving mass and mount geometry → gravity-loaded position → vibration response → mount selection.
 
-### 1. Fusion defines what moves and what stays with the chassis
+### 1. Fusion defines what moves
 
-The model treats the 7A enclosure and anything rigidly attached to it as **one rigid body**. In the current export that includes the 7B thermal package. MATLAB combines the part masses, centres of gravity and rotational inertias:
-
-| Part | Mass |
-| --- | --- |
-| Bare 7A enclosure | about 0.77 kg |
-| Attached 7B parts | about 3.13 kg |
-| **Moving body** | **3.91 kg** |
-
-The distinction matters because adding 7B changes both the weight the mounts support and how easily the assembly pitches and rolls.
-
-Fusion also supplies:
-- the four upper and lower pin centres;
+Everything rigidly joined to the 7A shell is treated as **one rigid body**. In the current CAD that includes the 7B thermal package, which makes up about 3.1 of the 3.91 kg. The chassis, tracks and drive stand on the ground, so they are a prescribed moving base. From the export, MATLAB takes:
+- part masses, CGs and inertias;
+- the four upper and lower mount pin centres;
 - the moving and fixed surface meshes;
-- the sensor location. The current export uses a default lid sensor point.
+- a lid accelerometer point.
 
-The current pins define mounts **35° from vertical** at the CAD datum. The solver takes that angle and layout as inputs. To compare mount angles or corner geometries, change the geometry and compare runs, as `studies/2026-11-27_rocking/` does.
+Densities are set in `defaultInputs` rather than read from the CAD materials, with aluminium at 2700 kg/m³. The mount layout and angle come from the pins, so layouts are compared by changing the CAD and re-running.
 
-See `fusion_link/README.md` (export rules) and `cad_live/geometry.json` (live geometry metadata).
+### 2. Four mounts, six degrees of freedom
 
-### 2. The four mounts determine how the body can move
-
-**Six degrees of freedom** means one body can translate fore–aft, sideways and vertically, and rotate in roll, pitch and yaw. The motions are coupled: a vertical chassis input can make the body pitch, and pitching adds acceleration at a sensor away from the centre of gravity.
-
-Each mount has:
-- a **compression spring along the pin-to-pin line**;
-- **guide stiffness across that line**;
+The body can translate fore-aft, sideways and vertically, and can roll, pitch and yaw. Each mount has:
+- a spring along its pin-to-pin line;
+- **guide (shear) stiffness** across that line;
 - damping in both directions.
 
-The inclined springs couple vertical and horizontal motion. The guides supply extra restraint, especially for modes that mostly move the pins sideways. Four axial springs supply at most four independent axial elastic constraints. The model also accounts for the sideways softening caused by compression.
+The inclined springs couple vertical and horizontal motion. The sideways stiffness is an assumption: 1.2× axial in the solved designs, with 0.5× as a more realistic coil. It has to be measured.
 
-**The inclination alone is not evidence that rocking is controlled.** The predicted stability depends on the lateral restraint the hardware actually provides. See the mount force and stiffness model in `computeDesign.m` (about line 740).
+### 3. Gravity sets the operating point
 
-### 3. Gravity sets the position about which the body vibrates
+With `preload = 'auto'`, the model picks each spring's unloaded length so that the body sits at the CAD position under Earth gravity. Front and rear preloads can differ to balance the CG. Mars then uses the **same springs**, so the box rises a few millimetres. The dynamics are linearised about each loaded position, which is why the seating check matters: if a spring unloads, the linear model no longer applies.
 
-The code first works out where the assembly settles under its own weight. With automatic preload, it chooses the effective unloaded pin spacing at each mount so that the Earth-loaded body sits close to the CAD position. The four mounts can therefore take different preloads to balance the centre of gravity.
+### 4. Three analyses
 
-It then applies Mars gravity with **the same mount settings**. With less weight compressing the springs, the body in this run rises **3.87 mm**. The changed spring compression and geometry also change the vibration modes.
-
-After finding each loaded position, the code approximates the dynamics as **small motions around that position**. That is how the analysis captures gravity and preload while still using a linear vibration model for the response. It is also why the seating check matters: if a spring loses compression or a stop makes contact, the forces change and the linear response is no longer valid past that point.
-
-See the preload calculation in `computeDesign.m` (about line 430), and the gravity equilibrium and modes (about line 480).
-
-### 4. The frequency and time analyses answer different questions
-
-| Analysis | Question it answers | What the code does |
-| --- | --- | --- |
-| **Modes** | How does the isolated body naturally vibrate? | Computes six natural frequencies and their motion patterns. The candidate's main vertical bounce mode is about **6.1 Hz on Earth** and **6.5 Hz on Mars**. The other modes mix translation and rotation in different ways. |
-| **Transmissibility** | For sustained shaking at one frequency, how much acceleration reaches the lid? | Calculates lid acceleration divided by chassis acceleration. For example, T = 0.30 means 30% of the input acceleration amplitude at that frequency gets through. The default **all** setting checks the worst combination of the three translational input directions, including their relative phases. Rotational base excitation is a separate input case. |
-| **Time response** | During a specified chassis movement, how far does the enclosure move, and how close does it get to contact? | Integrates the motion and checks compression, rebound, seating and rotation. It then moves the CAD surfaces through the predicted poses and finds the closest separation. The default input is an 18-second six-axis frequency sweep, with a 0.5 mm translation amplitude scale and a 0.1° rotation amplitude scale. |
-
-The two response analyses complement each other. A good result at 14 Hz shows how the design handles sustained shaking at 14 Hz. An obstacle strike has a time history and a range of frequencies, so it can excite a mode that the three specified frequency checks barely exercise.
-
-See the frequency and time response code in `computeDesign.m` (about line 522) and the default synthetic motion (about line 803).
-
-### 5. The search balances isolation against motion
-
-Softer mounts generally lower the natural frequencies and help isolate higher-frequency vibration, but they also let the body move more under its weight and during a disturbance. More damping can reduce motion near resonance, but it can also transmit more vibration above resonance. The model searches that trade-off:
-
-1. For each candidate damping setting, it tries a grid of shear-to-axial stiffness ratios.
-2. At each ratio, it finds the stiffest axial spring rate that passes the isolation checks.
-3. It favours the ratio whose lowest mode is highest across the gravity cases.
-4. It checks travel and clearance at that choice and estimates the softer end of the feasible range.
-5. It picks the damping setting with the widest **relative** stiffness range.
-
-The output is a set of **candidate effective mount properties** for the chosen geometry. A physical spring, guide and damper design is still needed to deliver those properties together. See the stiffness and damping search in `computeDesign.m` (about line 174).
-
-### What the current run actually showed
-
-The verified candidate has **1,487.7 N/m axial stiffness** and **1,787.0 N/m transverse stiffness per mount**, at damping setting **ζ = 0.08**. That damping corresponds to about **6.10 N·s/m axially** and **6.68 N·s/m transversely** per mount.
-
-| Check | Earth | Mars | Model target |
-| --- | --- | --- | --- |
-| Worst translational T at 10 Hz | 0.633 | 0.778 | < 1 |
-| Worst translational T at 14 Hz | 0.25248 | **0.29998** | ≤ 0.30 |
-| Worst translational T at 25 Hz | 0.077 | 0.087 | < 1 |
-| Minimum sampled nominal CAD clearance | 4.17 mm | 4.14 mm | ≥ 1 mm |
-| Largest dynamic compression or rebound at any mount | 1.76 mm | 1.89 mm | ≤ 10 mm placeholder |
-
-**The two criterion settings can give different verdicts, for sound reasons:**
-- The GUI starts on `transmissibility`, which checks the actual response at the specified sensor and frequencies.
-- The console defaults to `ceilings` (`defaultInputs.m`, about line 25), which adds a rule derived from a one-degree-of-freedom model. At ζ = 0.08, that rule requires every mode to be at or below **5.28 Hz** for the current all-axis settings. The verified candidate reaches **11.12 Hz** on Mars, so it fails that rule while passing the pointwise transmissibility checks.
-- The draft PDS (`../03 PDS & Gateway/`, 7A PDS V2) states the pointwise targets. It lists the stronger 14 Hz target as a **wish**, with its frequency still to be confirmed.
-
-Agree which criterion governs before presenting the verdict.
-
-### Where the supervisor is most likely to probe
-
-**1. "What actually gives you that much sideways stiffness?"**
-This is the strongest mechanical challenge. The selected transverse stiffness is about **1.2 times the axial stiffness**, with damping assumed in both directions. Be ready to answer:
-- which physical guide or compliant element supplies it;
-- how it allows axial travel;
-- what friction or binding it introduces.
-
-The input ζ is just a convenient way to scale the damping coefficients. The modes have different damping ratios, and the ζ of a real mount assembly has to be measured under representative preload. Cables and thermal lines crossing the isolation boundary also count, because they can add a parallel stiffness path. See the mount parameterisation in `computeDesign.m` (about line 410) and the rover design review (`../06 Presentations & Reviews/7A-rover-design-review.pdf`).
-*Update 27 Nov:* the rocking study shows that the ±80 mm mount layout isolates pitch at shear/axial 0.5 as well as at 1.2, so moving the mounts inboard reduces how much the design depends on this assumption.
-
-**2. "Why 14 Hz, and whose acceleration are you measuring?"**
-The current test points come from the draft PDS. Three things still need evidence: the dominant frequency, how it varies with rover speed, and which axes carry the excitation. An independent frequency-response check at the rounded candidate rates gave **T ≈ 0.46 at 12 Hz on Mars**, against about 0.30 at 14 Hz, so moving the target frequency changes the sizing question materially.
-
-The lid sensor is also only a proxy for the components the requirement protects. A point elsewhere on the enclosure can respond differently because of rotation. A defensible test uses synchronised chassis and enclosure accelerometers at agreed locations, with measurements on or near the critical payload where appropriate. See the PDS frequency and test basis, and the sensor response calculation in `computeDesign.m` (about line 561).
-
-**3. "Have you shown it won't bottom out over the 30 mm obstacle?"**
-The 30 mm describes the **terrain step**. What drives this model is the **motion of the chassis at the mount supports** after the track and chassis respond to that step. The synthetic sweep only tests a sample input.
-
-The current travel gate compares dynamic stroke from the loaded position against a placeholder. The real check needs:
-- static plus dynamic compression against the available coil and stop travel;
-- enough rebound travel to keep the spring seated.
-
-The report already estimates the compression needed above solid height; checking it needs a chosen spring and stop geometry. The input function expects chassis **pose and velocity**, so using measured acceleration needs either a defensible reconstruction or a reformulation that accepts acceleration directly. See the travel and seating checks in `computeDesign.m` (about line 577) and the obstacle verification requirement in the PDS.
-
-**4. "If the body rises nearly 4 mm on Mars, how can the gap still be 4.14 mm?"**
-The rise is mostly **vertical**, while the limiting gap is at the rear and closes mainly **fore–aft**. The old clearance screen subtracted the largest movement in any direction from the reference gap. Its negative result only meant that the conservative bound could no longer guarantee clearance. The current method compares the posed moving and fixed meshes and finds the actual direction of closest approach.
-
-The 4.14 mm result applies to the sampled synthetic trajectory on nominal, rigid geometry. The PDS asks for 1 mm through full isolator travel, including thermal expansion and deflection. That needs a check over the permitted travel envelope, with allowances for manufacturing, assembly and deformation. See the method and its limits at the top of `meshClearance.m`, and the full-travel clearance requirement in the PDS.
-
-**5. "Does the 480–1,488 N/m window mean any spring in that range works?"**
-No. It is an **estimated design range** at one selected shear-to-axial ratio and damping setting. The code recalculates preload and damping coefficients as stiffness changes, so the range represents a family of mount designs.
-- In the verified run, the soft end was set by **stability or the search range**, so 480 N/m is not a precise physical lower bound.
-- The algorithm assumes the time-domain checks improve steadily as stiffness rises, and it does not recheck isolation at every intermediate point.
-- At the stiff end, Mars has about **0.00002** of transmissibility headroom at 14 Hz. In an illustrative sensitivity check, raising both stiffnesses by 10% (same damping coefficients and unloaded lengths) raised Mars T to about **0.34**.
-
-The range is useful for sizing. Showing robustness means varying the actual rates, damping, preload, mass and geometry around a chosen build. See the feasibility-window logic in `computeDesign.m` (about line 293).
-
-**6. "Are you sure the right mass and load paths are in the model?"**
-Check the build against the CAD for the 7B assembly, the 7C payload and anything crossing the moving–fixed boundary. Mass, centre of gravity and inertia all affect the result, so the BOM matters.
-- Several densities are provisional.
-- Manually entered payloads add mass and inertia but no clearance geometry.
-- The chassis is treated as one prescribed rigid moving base, so differential movement between crossbeams, and flexible lid or frame modes, are outside this analysis.
-
-A separate interface decision is whether the **40 kg static load** goes through the isolators or through a structure or stop that bypasses them. The draft PDS flags this question, and the answer could change the mechanical design substantially. See the mass and added-body inputs in `defaultInputs.m` (about line 16) and the draft PDS load-path question.
-
-### What to say in the meeting (original version, before the rocking study)
-
-> We model the enclosure and attached thermal package as one rigid body on four inclined mounts. The CAD gives us the mass distribution and mount geometry. MATLAB finds the loaded position on Earth and Mars, then predicts the acceleration at the lid and the relative motion against the chassis. The current run gives us a candidate around 1.49 kN/m axially and 1.79 kN/m transversely per mount. It meets the three nominal transmissibility targets, with Mars right on the 14 Hz limit. The result is strong enough to guide mount development. The next evidence I need is measured mount stiffness and damping, a measured chassis input over the 30 mm step, and a clearance check through the real travel envelope.
-
-The updated version, which includes the rocking result, is at the end of the *Executive summary*.
-
-If you only remember one distinction, make it this: **the analytical model has been exercised on the current CAD assembly, and its predictions still need to be correlated with the physical mounts and the rover.** That lets you defend the work as an engineering sizing study while being precise about what would turn it into evidence of compliance.
-
-## What changed from the original
-
-- **Density**: 7850 → 2700 kg/m³ aluminium (PDS: folded aluminium shell). Upper seats/pins stay steel (7850). Moving mass drops from 2.16 kg to **0.77 kg**.
-- **Stiffness is an output.** The design variables are `axialK` and `shearK`, uniform across the four mounts. For each shear/axial ratio the solver finds the stiffest `axialK` that meets isolation in every gravity case. It then picks the ratio that maximises the lowest mode: the stiffest, least-travel design that still isolates.
-- **Isolation criterion** (`in.isolationCriterion`): `'ceilings'` (the brief's 1-DOF rule: every loaded mode ≤ margin × ceiling, **and** T on target) or `'transmissibility'` (T at the lid sensor on target, which is the PDS requirement itself).
-- **Ceilings include damping**: with `damping.mode = 'ratio'`, r is solved on the damped curve. This reduces to `r = √(1+1/T)` at ζ = 0.
-- **Damping is an output** (`in.solveDamping`, candidates in `in.damping.zetaGrid`). Damping trades resonant travel (it needs more) against isolation above resonance (it needs less, because T rises with ζ for r > √2). For each ζ the model recomputes the ceilings, solves the stiffest isolating stiffness k_max(ζ), runs the time-domain gates there and, if they pass, finds the soft end k_min(ζ). It chooses the ζ with the widest window k_max/k_min, which gives the most tolerance on spring rate and damper scatter. If no ζ has a window, it chooses the ζ with the largest worst-case clearance/travel margin. The report prints the ζ table and the damper coefficient per mount (c = 2ζ√(k·m/4)). For reference, 9A's spring + PE-foam damper measured ζ = 0.213. Set `solveDamping = false` to use a fixed `damping.zeta`.
-- **Preload** `'auto'`: spring free lengths are set so the body sits at the CAD datum under `preloadGravity` (default Earth). Front/rear preloads differ to balance the CG offset.
-- **Hard gates** on every candidate: stable six modes, no unseating, sampled clearance ≥ 1 mm, relative rotation < 5°, dynamic stroke ≤ travel budget, isolation.
-- **Clearance is measured on the posed CAD meshes** (`in.clearanceMethod = 'mesh'`, default since 26 Nov 2026). At every sampled pose, `meshClearance` returns the exact surface separation between the moving and fixed meshes. A box rising under Mars gravity next to a vertical wall therefore loses no fore-aft gap. The old screen took each part's 5 mm reference gap and subtracted the largest displacement in *any* direction. That gave a conservative lower bound, and it made the Earth↔Mars sag look like a clearance failure. `'screen'` still runs it, and the report prints it alongside the mesh result for comparison. `staticGapLowerBound` / `sampledGapLowerBound` keep their names for the GUI, but with `'mesh'` they hold the measured separations. New case fields: `gapTime`, `gapHistory`, `gapTimeOfMinimum`, `gapWitness` (closest triangles, points and closing direction), `screenStaticGap`, `screenSampledGap`. The check is exact on the tessellation at the sampled poses. It is unsigned (it reports zero at a surface crossing, not penetration depth) and rigid-body only: no deflection, thermal growth or tolerance stack. It matches the standalone C++ BVH study (`Rover_clearance_study`) to 0.0001 mm.
-- **Feasibility window**: soft end = lowest stiffness (same ratio) that still passes the time-domain gates, found by bisection. Stiff end = isolation limit.
-- Optimisation Toolbox is not needed (grid + bisection).
-
-### Engine v2 inputs
-
-The optional inputs below use SI units and the simulation frame (x fore-aft, y lateral, z up), with attachment positions specified at the CAD datum.
-
-| Input | What it controls |
+| Analysis | Question it answers |
 |---|---|
-| `preloadBasis` | With auto preload, `'all'` sets the preload for the box and its payload. `'box'` sets it for the empty box and lets the payload compress the springs in the equilibrium solve. |
-| `extraSprings` | Each row is `[x y z kx ky kz cx cy cz]`, optionally followed by the datum force `[f0x f0y f0z]`. With auto preload and no specified force, the springs share the datum load with the corner mounts. |
-| `stops` | Compliant bump stops. Give each stop `pos`, the closing direction `dir`, `gap`, stiffness `k`, and optional damping `c` and `name`. |
-| `contacts` | Sliding contacts. Give each contact `pos`, the force direction `normal`, normal stiffness `kn`, and optional `cn`, `preload` (newtons or `'auto'`), `mu`, `kt`, and `name`. The time response models lift-off and Dahl friction. `contactLinearization` selects `'slip'` or `'stick'` for modes and frequency-domain transmissibility. |
-| `slopes`, `slopeMinGap` | Static tilt cases as `[rollDeg pitchDeg]` rows and the required gap at tilt. The report gives equilibrium shifts, gap, seating and stop forces for each slope. |
-| `sineDwell` | Set `freqHz`, `accel` (m/s²), and `axes` (1–3) to measure the lid response at the drive frequency. `cycles` and `keepCycles` control the run and measurement lengths. |
-| `clearanceAllowance` | The clearance gate subtracts `fabrication + deflection + abs(alpha*deltaT*length)` from the nominal gap. |
-| `meshTravelCap`, `progressFcn` | If sampled travel exceeds the cap (15 mm by default), clearance uses the conservative screen bound. Set `progressFcn` to a callback such as `@(s) disp(s)` for progress during a long solve. |
+| **Modes** | How does the body naturally vibrate? Six frequencies and mode shapes per gravity case. |
+| **Transmissibility** | Under steady shaking at one frequency, what fraction of chassis acceleration reaches the lid? The `all` axis setting takes the worst combination of the three input directions. Roll, pitch and yaw transmissibility are reported too. |
+| **Time response** | Over a chassis motion (by default an 18 s, 0.5–30 Hz six-axis chirp), how far do the springs compress and rebound? How close does the box come to the chassis? The posed CAD meshes are checked for actual separation. |
 
-`cases.Trot` and `cases.TrotCurve` report roll, pitch and yaw transmissibility as the magnitude of the body rotation response to unit chassis rotation about each axis. The nonlinear time-domain response uses unilateral stops and contacts, while the frequency response uses their linearisation at equilibrium.
+### 5. The search
 
-For a local app configuration, put a function `function in = localInputs(in)` on the MATLAB path. Assign `in.geometryFile` to a CAD export folder and set any other overrides, such as `in.extraSprings`, in that function. The app calls `defaultInputs` at startup and on every run. Keep the local function on the path for any overrides the app needs when it runs.
+Softer mounts isolate better but sag and move more. Damping controls resonance but transmits more above it. The solver works through that trade-off:
+1. For each damping ratio in `zetaGrid`, it tries a range of shear/axial ratios.
+2. At each ratio, it finds the **stiffest** axial rate that still meets the isolation targets in every gravity case.
+3. It checks travel, seating, rotation and clearance there, then bisects down to the **softest** rate that still passes. That range is the feasibility window.
+4. It keeps the damping ratio with the widest relative window, which gives the most tolerance on spring and damper scatter.
 
-## Geometry is live from Fusion (26 Nov 2026)
+The output is a set of **effective mount properties** (axial and shear stiffness, ζ and damper coefficient per mount) plus a spring sizing summary. A physical spring, guide and damper still have to deliver them.
 
-`computeDesign` reads the Fusion assembly *7A Base Unit with 7B Thermal Package – Integration 01* through `cad_live/`. A CAD change shows up in the next MATLAB run once the assembly is saved. The live CAD has the **7B thermal package rigidly joined to the moving shell**. The moving mass is now **3.91 kg** (it was 0.77 kg) and the CG is centred (x = +1.7 mm, was −20.4 mm). The bare-box table below is for the snapshot (`in.includeAttached = false` reproduces it exactly).
+**Hard gates** on every candidate: stable modes, isolation, springs stay seated, clearance ≥ 1 mm, rotation < 5° and dynamic stroke within the travel budget. Slope and contact gates are added when those cases are set.
 
-With the 7B package and `'transmissibility'`, the solve now gives **ζ = 0.08, axialK 1488 N/m and shearK 1787 N/m per mount**, with T(14 Hz) = 0.25 / 0.30 (Earth / Mars). **Both cases pass every gate, and the feasibility window is open: axialK 480–1488 N/m.** The minimum mesh clearance is 4.17 mm on Earth and 4.14 mm on Mars, against the 1 mm gate. The closest point is a fore-aft (−x) gap at the rear of the shell, around [−61, −73, 40] mm. The Mars rise of 3.9 mm is vertical, so it hardly changes that gap. Every ζ in the grid passes, with worst-case gaps from 2.37 mm (ζ 0.02) to 4.33 mm. The run takes about 140 s (about 20 s with `'screen'`).
+### Isolation criterion
 
-Before the mesh check (old screen, 26 Nov), the same solve chose ζ = 0.16 and axialK 1317 / shearK 1582. Mars then failed clearance at −1.0 mm and no ζ opened a window. That failure came from the screen, not the geometry. `'ceilings'` still finds no stable isolating stiffness at this mass.
+`in.isolationCriterion` chooses how isolation is judged:
+- `'transmissibility'` checks T at the lid sensor against the targets. This is the PDS requirement and the setting all current results use. The app starts on it.
+- `'ceilings'` additionally requires every mode below a 1-DOF ceiling, which is more conservative. It is still the console default in `defaultInputs.m`. It finds no isolating stiffness for the coil designs checked at this mass, so set `'transmissibility'` explicitly for comparable results.
 
-## Current result (placeholders still in, stiffness and damping both solved) — bare 7A box, snapshot geometry
+### Extra load paths and checks (engine v2, 30 Nov)
 
-| Case | ζ chosen | Stiffness (N/m per mount) | Result |
-| --- | --- | --- | --- |
-| Default: all-axis excitations, `'ceilings'` | 0.04 | axialK 88, shearK 138 | Modes fit under the ceiling only near geometric instability. Gates fail by about 11 mm. No ζ opens a window. |
-| `'transmissibility'` | **0.13** | axialK 269, shearK 247 | T at 14 Hz = 0.26 / 0.30 (Earth / Mars). Earth passes every gate. **Mars clearance −1.2 mm.** No ζ opens a window. |
+All of these are off by default, so older runs are unchanged. Inputs use SI units in the simulation frame: x fore-aft, y lateral, z up.
 
-The ζ sweep (`'transmissibility'`) has an interior optimum. Below about 0.1, resonant overshoot eats clearance. Above about 0.16, isolation forces softer springs, so there is more sag and a larger Earth→Mars rise. At ζ = 0.13 the Mars **static** gap is already −0.32 mm before any vibration, so no damping value can close this alone.
+| Input | What it adds |
+|---|---|
+| `extraSprings` | Linear springs and dampers in parallel with the mounts, such as Option C's bows or inboard coils. Each row is `[x y z kx ky kz cx cy cz]`, optionally with a datum force. With auto preload, they share the weight with the mounts. |
+| `stops` | Gapped compliant bump stops, given as position, closing direction, gap and stiffness. |
+| `contacts` | One-sided sliding contacts with lift-off and Dahl friction, used for Option C's crests. `contactLinearization` picks slip or stick for the linear analyses. |
+| `slopes`, `slopeMinGap` | Static tilt cases, e.g. the 45° stability requirement (REQ-ROV-10), with a gap gate. |
+| `sineDwell` | A nonlinear sine dwell at a set frequency and amplitude. Use it to check transmissibility with stops or friction. |
+| `clearanceAllowance` | Fabrication, deflection and thermal allowances subtracted from the nominal gap. |
+| `preloadBasis` | `'all'` sets the springs for box + payload. `'box'` sets them for the empty box, so a payload sags them. |
+| `meshTravelCap` | Above 15 mm of sampled travel, clearance falls back to the conservative screen. This stops large-motion candidates from stalling or exhausting memory. |
+| `progressFcn` | A progress callback for long solves. |
 
-The binding constraint is the **Earth ↔ Mars sag shift** against the 5 mm CAD gap. Springs soft enough to isolate at 14 Hz sag about 7–9 mm at 1 g, so at Mars g the box rises about 4.5 mm. Setting `preloadGravity` midway between Earth and Mars did not open the window (Earth clearance 0.69 mm). *(Superseded for the live 7B geometry: the posed-mesh clearance check shows that the sag shift does not close the limiting gap. See above.)*
+For machine-specific overrides, put a `function in = localInputs(in)` on the MATLAB path. `defaultInputs` calls it on every run, including runs from the app.
 
-## Integration 01 v8 check against the brief (27 Nov 2026)
+---
 
-Source: `cad_live/` export of *7A Base Unit with 7B Thermal Package – Integration 01*, version 8, saved 26 Nov 17:22. Spec: MEMAR 2.0 Requirements and Specifications v1.1 (`../01 Brief & Module Info/`), plus the 7A PDS V2 codes. Dimensions come from the exported meshes, so they are accurate to the tessellation (well under 0.5 mm). Ground is the bottom of the track grousers (z = −18.5 mm in the simulation frame). "Body" means the moving 7A shell with the 7B package joined to it. "Chassis" means the fixed base unit.
+## Geometry and the Fusion link
 
-### Dimensions (mm)
+The CAD lives in four Fusion cloud documents:
 
-| Req | Spec | Integration 01 | Margin | Result |
-| --- | --- | --- | --- | --- |
-| ROV-1 Length L | ≤ 350 | 349.6 | 0.4 | Pass, very tight |
-| ROV-1 Width W | ≤ 250 | **274.1** | −24.1 | **Fail** (chassis) |
-| ROV-1 Height H, no payload | ≤ 250 | 164.9 | 85.1 | Pass |
-| ROV-1 H with a full-height payload | ≤ 250 | lid top 100.8 + hp 150 = **250.8** | −0.8 | **Fail if 7C uses the full 150 mm** |
-| ROV-1 lc (control/comms wedge) | ≤ 50 | 50.0 | 0 | Pass, on the limit |
-| ROV-1 hc,1 (body bottom to lid top) | ≤ 50 | 43.7 | 6.3 | Pass |
-| ROV-1 core width w | 160–250 | **144** | −16 | **Fail against the brief**, pass against GEO-2 |
-| GEO-2 body between the tracks | ≤ 150, ≥ 5 each side | 144; 9.0 / 9.1 to the track inner faces | 4 | Pass |
-| ROV-1 / GEO-3 ground clearance | 50 | body underside 57.1 above ground | 7.1 | Pass (assuming ≥ 50) |
-| ROV-8.2 steering height hs | ≤ 100 | **102.3** (grouser bottom −18.5 to track top 83.8) | −2.3 | **Fail** (chassis) |
-| ROV-2 static gap, body to chassis | ≥ 1.0 | 5.0 (Fusion measured) | 4.0 | Pass |
+| Document | Cloud version | What the analysis uses |
+|---|---|---|
+| *7A Integration 01 - Main - 7B Thermal Package* | v9 | v8 export (`cad_live`, `cad_v8`). The v9 exports are invalid: 0 mm gap from placeholder springs. |
+| *7A Integration 01 - A - Raised Mounts* | v5 | v2 export (`cad_fork_iso`), before the bracket trim. The trim only removes chassis material. |
+| *7A Integration 01 - B - Inboard Spring Pockets* | v2 | Export of the v1 working draft (`cad_optb`) |
+| *7A Integration 01 - C - Sliding Bow Springs* | v2 | Export of the v1 working draft (`cad_optc`) |
 
-What drives the failures:
-- **Width.** The tracks are 247 mm outside to outside, which passes. The excess comes from the rear drive shafts and hubs at x ≈ −133 mm, which reach y ±136–138 mm, about 12 mm past each track. The base-unit STEP also has **two shaft copies on each side, offset ~9 mm** (+y side: y 76.7→134.9 and 67.7→125.9). That looks like a duplicated or mis-placed component, so check it in Fusion before reporting the width as a real violation.
-- **Steering height.** This is set by the supplied track, not by 7A geometry.
-- **Core width.** This is the open conflict between the brief's 160 mm minimum and GEO-2 (≤ 150 mm, from Christoph). It needs a written ruling.
-- **Stacked height.** Give 7C a payload ceiling of **149 mm** above the lid, or take 1 mm off the 7A stack.
+B and C were both forked from A v4. Standing rule: **no Fusion document is saved unless Hayden says so.**
 
-### Mass and CG (body only)
+A run can take its geometry from three sources:
+1. **Live export.** RoverVibrationLink rewrites `cad_live/` on every save of the Main assembly. It also refreshes stale references and can export on demand, including unsaved edits, which the report flags.
+2. **Catalog.** `in.cadModel` picks a named export from `cad-models.json`, such as `main-v8`, `a-v2`, `b-draft` or `c-draft`.
+3. **Any saved version.** `in.fusionVersion` names a Branchboard branch and a version number. If no verified export exists, the BranchboardFusion add-in extracts that saved state into the ignored `project-tree/fusion-analysis.local/` cache. Later runs reuse it with Fusion closed. The engine checks that the geometry matches the requested version.
 
-| Req | Spec | Integration 01 | Result |
-| --- | --- | --- | --- |
-| ROV-10.1 CG in plan | ±10 mm | x +1.7, y −0.8 mm | Pass (provisional) |
-| ROV-10.3 CG height | ≤ 112.5 mm | ≈ 84 mm above ground | Pass (provisional) |
-| ROV-1 / MAS-1 mass | rover ≤ 12 kg | body 3.91 kg; chassis mass not in the export | Open |
+The CAD choice sets geometry and mount locations only. Spring rates, payloads and extra load paths are set separately. The report always names the geometry source, version and export time. Setup details are in [fusion_link/README.md](fusion_link/README.md).
+
+**Frames.** Fusion Y is up. The simulation frame is x fore-aft, y lateral, z up, mapped from Fusion [Z, X, Y]. Ground (the track grouser bottoms) is at sim z = −18.5 mm.
+
+---
+
+## Tools
+
+### Isolator Designer (MATLAB app)
+
+The left sidebar holds:
+- the inputs: excitation and added-body tables, criterion, margin, clearance, travel, rotation, density and gravity cases;
+- the solve switches, with fixed stiffness and ζ fields for forward runs;
+- the CAD choice: the catalog dropdown, **Browse snapshot...**, or **Choose from Fusion history...**, which opens the same version graph as Branchboard.
+
+**Run design** runs the engine in the background, so **Cancel** works. The right side has a verdict strip with the overall verdict, solved values and gate lamps, plus these tabs:
+- Transmissibility
+- Modes
+- Travel & clearance
+- Feasibility
+- Animation
+- Report
+
+**Export...** writes the report, the design `.mat`, plot PNGs and a vector PDF. The engine and plots are plain `.m` files, so model changes need no GUI edits.
+
+### Rover Branchboard (local web board)
+
+Branchboard is a local board that links the CAD, the studies and Git. It listens only on 127.0.0.1.
+- **Design tree.** Main → A → B / C → variants, plus the payload study. Each record holds its CAD provenance, results against the limits (pitch at 12 and 14 Hz, translation, clearance), parameters, source files and a next check. Records can be edited or forked. Edits go to `project-tree/design-overrides.json`; commit that file to share them. The mesh preview rotates the exported moving assembly.
+- **CAD history.** All 18 saved Fusion versions across the four documents, with the A v4 → B / C fork points. It also offers **Open in Fusion**, **Fusion web** and **Refresh from Fusion**.
+- **Git workspace.** Status, staging, commits, branches, merge, fetch, pull and push for this checkout.
 
-The model's 3.91 kg uses aluminium (2700 kg/m³) for the 7A parts. In Fusion, the lid, control/comms wedge, chamfer plates and doublers are still set to **Steel**, which gives 4.67 kg from the CAD materials. Set them to aluminium in Fusion. If the lid and wedge are really going to be steel, re-run this check: the mass rises about 20% and the static spring compression goes from about 8 to about 9.5 mm. The full-rover CG and the 12 kg limit stay open until the export includes the chassis mass and CG.
-
-### Vibration and clearance (`'transmissibility'`, default inputs, 227 s run)
-
-ζ = 0.08, axialK 1487.7 N/m and shearK 1787.0 N/m per mount. The feasibility window is axialK 480–1488 N/m.
-
-| Gravity case | T at 14 Hz (target 0.30) | Minimum gap while moving (≥ 1.0 mm) | Static spring compression | Gates |
-| --- | --- | --- | --- | --- |
-| Earth | 0.252 | 4.17 mm | 7.97 mm | All pass |
-| Mars | 0.300 (on the limit) | 4.14 mm | 4.65 mm | All pass |
-
-The limiting gap is fore-aft (−x) at the rear of the shell, around [−61, −73, 40] mm. Spring sizing: minimum loaded coil = solid length + 2.89 mm, minimum free coil = solid length + 10.70 mm. Mars has no isolation margin at 14 Hz. The chirp, travel budget and density placeholders under *Still provisional* still apply.
-
-## Design questions and answers (27 Nov 2026)
-
-These record the design questions raised by Hayden and the PM, with the answers as they now stand. The supporting numbers are in the study section below. Where a later result overturned an earlier answer, the earlier answer is noted.
-
-**Q (PM): Are we set on the chopped-off-corners (chamfer) design? We need to dimension it ASAP.**
-**Not yet. Hold the corner dimensioning.**
-- The first answer (27 Nov) was "commit to the 35° chamfer". With the same springs, 35° mounts meet the Mars 14 Hz target exactly (0.30) where vertical mounts miss it (0.318).
-- The mount-layout study then showed that pitch rocking is only fixed by moving the mounts inboard from x ±134 mm to about ±80–100 mm.
-- The chamfer plates exist to carry corner mounts. If the mounts move onto the side walls, the corner geometry changes.
-- What can be frozen now: the 30–40° spring lean (good for roll), the outer shell, and the 25 mm pin length.
-- What must stay open: the mount fore-aft position, which is a parameter, and therefore the corners.
-- v8 corner dimensions, for reference:
-  - pin 25 mm at 35° from vertical, leaning inboard 40° off the fore-aft axis
-  - plates about 51 mm long × 28–33 mm tall
-  - pin centres at x ±135.6 mm, z 45.6 mm
-
-**Q (PM): Fred listed many isolation options. Which one are we using, and why were the rest dropped?**
-We are using a coil spring + damper, four mounts, each about 1.5 N/mm with ζ ≈ 0.08. It passes every gate on Earth and Mars (see *Integration 01 v8 check*). The off-the-shelf options are all rated for much heavier loads. At our roughly 1 kg per mount they run at 2–8% of their rating, so they are too stiff and amplify at 10–14 Hz. Figures are from `04 Vibration & Isolators/Isolator Calcs/results.txt`:
-
-| Option | f_n | T at 14 Hz | Verdict |
-| --- | --- | --- | --- |
-| Elastomer (Taica MN-5) | 13–18 Hz | 2.2–3.2 | Amplifies |
-| Wire rope (RS) | 45–63 Hz | 1.05–1.1 | No isolation |
-| Viscoelastic pad | 109–154 Hz | ≈ 1 | No isolation |
-| Electronics-only, inside the box (Paulstra) | 22 Hz | 1.65 | Amplifies, and protects only about 1.5 kg |
-| **Coil spring + damper** | 4.4–6.2 Hz | 0.15–0.29 | **Chosen (group decision, 13 Nov)** |
-
-These remain open for group discussion: the damper type, a conical spring (to save height), and travel stops.
-
-**Q (Hayden): Could flat leaf cantilever springs, with their plane parallel to the box sides, prevent lateral motion?**
-No. A leaf is soft only through its thickness: for 0.3×10×30 mm spring steel that is about 0.5 N/mm, against about 560 N/mm in-plane.
-- With its plane parallel to the side wall, a leaf is soft laterally, so it does not restrain lateral motion. Its in-plane stiffness locks the body vertically and fore-aft, and isolation is lost (T ≈ 1).
-- Horizontal leaves also fail.
-- Even an ideal lateral-only restraint (2 N/mm) fails.
-
-Lateral motion is also not the tight direction: there is 9 mm to the tracks, and the tight gap is 4.1 mm fore-aft at the rear. The only role for a leaf is a bump-stop with a gap at the rear, for obstacle strikes. That is non-linear and not modelled yet.
-
-**Q (Hayden): Is there a different spring mount angle that gives significantly better rocking isolation?**
-No. With vertical stiffness held constant, steeper angles cut Earth pitch T below 1 only at ≥ 50°, and only at 14–21 mm static compression. Mars needs about 70°. With a realistic coil (shear/axial ≈ 0.5), the angle does nothing for Mars pitch, and steep angles fail the translational target. Keep 30–40°. The pitch mode is set by vertical stiffness × (mount fore-aft spacing)², so spacing is the lever, not angle.
-
-*Wording correction raised by Hayden:* "1.34× → 1.04×" is an improvement, but 1.04 is still above 1, so it is still amplification. Neither 0° nor 35° isolates pitch at ±134 mm. The 0.30 vs 0.318 figure is translational T, which does read as a pass or fail against ≤ 0.30.
-
-**Q (Hayden): Is there any benefit to orienting the diagonal mounts so that their axes converge on the CG?**
-In principle there is, but not as literal geometric convergence.
-- The CG is only about 20 mm above the pin plane while the pins are about 145 mm out, so making the axes meet at the CG needs about 82° of lean. That is unbuildable.
-- The right target is the elastic centre: the height at which a sideways force causes no rocking. For an inclined pair at ±r with q = shear/axial stiffness:
-
-  a = r(1 − q) sinθ cosθ / (sin²θ + q cos²θ)
-
-- The target is reachable only if q < 1. At q = 0.5:
-  - roll is best at about 35° sideways lean (a ≈ 18 mm vs 20 mm needed);
-  - pitch needs about 9° (or 73°) fore-aft.
-- So the focal version is a compound angle: about 35° lateral and about 9° fore-aft.
-- This stops translation exciting rocking, but it does not cure pitch-input amplification. Only a lower pitch frequency does that, which means mounts inboard. Not modelled yet.
-
-**Q (Hayden): Zoom out. Is this whole isolation mechanism the best design, would a complete rehaul be better, and if we keep it, what else reduces rocking transmission?**
-- **Concept:** keep coil spring + damper. A body of about 4–6 kg with 10–25 Hz input needs f_n of about 5 Hz, which means 8–13 mm of static deflection. Coils deliver that, and no rehaul beats them:
-  - custom silicone shear mounts: large blocks, and creep at 10 mm deflection;
-  - custom miniature wire rope: still too stiff;
-  - mounting at CG height: the CG moves 65 → 92 mm with the payload, so it cannot hold for both cases;
-  - hanging the body, quasi-zero-stiffness mechanisms, active isolation: complexity, and conflict with the payload on the lid.
-- **The actual flaw:** mount layout. The mounts at ±134 mm are far outboard of ρ_y ≈ 80 mm, which puts pitch at about 10 Hz.
-- **Mitigations, ranked:**
-  1. Move the mounts to x ≈ ±80–100 mm. This is verified: pitch T at 14 Hz goes 1.03/1.35 → 0.20/0.23 (Earth/Mars) at ±80 mm, all gates pass, and it holds at both shear ratios and with the 2 kg payload.
-  2. Dampers outboard, springs inboard, so rocking damping scales with x².
-  3. Lower the CG, e.g. batteries on the floor.
-  4. Bump-stops with a gap at the rear.
-  5. Keep the 30–40° lean.
-
-  Items 2–4 are not modelled yet.
-
-## Rocking and mount-layout study (27 Nov 2026)
-
-Scripts, the frozen v8 geometry, logs and a run-all script are in `studies/2026-11-27_rocking/`. See *Reproducing* at the end of this section.
-
-These are forward runs on the v8 geometry at the solved design: axialK 1487.7 N/m, ζ 0.08, transmissibility criterion. "Shear ratio" means the coil's sideways stiffness divided by its axial stiffness. That ratio is an assumption until the coil is measured; 1.2 is the solved value and 0.5 is a more realistic coil. Pitch and roll T are rotational transmissibility. T < 1 isolates.
-
-### Finding
-
-The rocking problem comes from where the mounts sit, not from the spring type. The ratio of pitch frequency to bounce frequency is about x_mount / ρ_y. The pitch radius of gyration is ρ_y ≈ 80 mm. With the mounts at ±134 mm, pitch sits at about 10 Hz, which is inside the 10–14 Hz input. Moving the mounts to about ±80 mm drops the pitch mode to the bounce frequency and fixes it, with no penalty elsewhere.
-
-### Mount fore-aft position (35° lean, shear ratio 1.2)
-
-| Mounts at x = | Payload | Pitch T at 14 Hz, Earth / Mars | Roll T at 14 Hz, Earth / Mars | Worst T at 14 Hz, Earth / Mars | Modes, Earth (Hz) | Static compression, Earth | Min gap | Gates |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ±134 mm (v8) | none | **1.03 / 1.35** | 0.23 / 0.27 | 0.252 / 0.300 | 5.2–10.2 | 7.97 mm | 4.14 mm | pass |
-| ±134 mm (v8) | 2 kg | model crash (see tasks) | | | | | | |
-| ±100 mm | none | 0.38 / 0.45 | 0.23 / 0.27 | 0.251 / 0.294 | 5.2–8.1 | 8.00 mm | 4.08 mm | pass |
-| ±100 mm | 2 kg | 0.14 / 0.19 | 0.00 / 0.01 | 0.149 / 0.188 | 2.7–5.9 | 12.85 mm | 3.76 mm | pass |
-| **±80 mm** | none | **0.20 / 0.23** | 0.23 / 0.27 | 0.250 / 0.293 | 5.2–8.1 | 8.07 mm | 3.99 mm | pass |
-| **±80 mm** | 2 kg | **0.07 / 0.09** | 0.00 / 0.01 | 0.149 / 0.188 | 2.7–5.9 | 13.14 mm | 3.64 mm | pass |
-
-At shear ratio 0.5, the ±80 mm layout gives pitch 0.18 / 0.22, against 0.70 / 0.96 at ±134 mm. The result holds whichever coil sideways stiffness turns out to be real.
-
-The 2 kg payload is placed as [2.0 kg, CG (25, −1, 142) mm, 250×144×120 mm], which raises the CG to 91.5 mm. It softens every mode and improves isolation. The cost is Earth static compression of about 13 mm, so check the coil's solid length or preload the coil.
-
-The ±80 / ±100 runs only shift the pins in the exported geometry. Their fit against the chassis crossbeams and drive has not been checked in Fusion.
-
-### Spring angle (mounts at ±134 mm, pitch T at 14 Hz, Earth / Mars)
-
-| Lean angle | Shear ratio 1.2 | Notes |
-| --- | --- | --- |
-| 0° (vertical) | 1.34 / 1.33 | Mars worst T 0.318 fails the 0.30 target |
-| 35° (v8) | 1.04 / 1.35 | |
-| 50° | 0.78 / 1.20 | |
-| 60° | 0.56 / 1.00 | 14 mm static compression |
-| 70° | 0.30 / 0.74 | 21 mm static compression |
-
-At shear ratio 0.5, Mars pitch is about 1.36–1.47 at every angle, and the translational gates fail at ≥ 40° (Mars) and ≥ 60° (Earth).
-
-Roll is fine at every angle (about 0.25). Steering the spring axes so they converge on the CG cannot work either. That needs a shear ratio well below 1, and about 82° of geometric lean. Keep 30–40° for roll and fix pitch with the mount position.
-
-### Leaf (flat cantilever) springs, added to the v8 layout
-
-| Option | Result |
-| --- | --- |
-| Leaf plane parallel to the side wall (0.3×10×30 mm spring steel) | In-plane stiffness locks the body: modes 73–151 Hz, T ≈ 1. Fails |
-| Leaf plane horizontal | Lateral and fore-aft T ≈ 1. Fails |
-| Ideal lateral-only restraint, 2 kN/m | Ty at 14 Hz 0.39, and 10 Hz amplified 1.36×. Fails |
-
-A leaf spring is only useful as a bump-stop with a gap, for example at the rear fore-aft gap, where it does not touch in normal running.
-
-### Concept check
-
-Off-the-shelf elastomer, wire-rope and viscoelastic mounts run at 2–8% of their rated load at this mass, which leaves them at 13–150 Hz with T > 1 (`04 Vibration & Isolators/Isolator Calcs/results.txt`). Custom silicone shear mounts, mounting at CG height (the CG moves 65 → 92 mm with the payload), hanging mounts and active isolation were all considered and none beats coils. The coil spring-damper stays.
-
-### Other rocking measures (not yet modelled)
-
-- Dampers outboard and springs inboard: rocking damping scales with x², so the rocking modes get damping without extra stiffness.
-- Lower the CG, for example by putting the 1.67 kg of batteries on the floor. This brings the CG nearer pin height and weakens the bounce–rocking coupling.
-- Bump-stops with a gap at the rear for shock.
-
-### Reproducing (`studies/2026-11-27_rocking/`)
-
-| Path | Contents |
-| --- | --- |
-| `cad_chamfer/` | Frozen copy of the v8 `cad_live` export (26 Nov 17:22). The study does not follow later Fusion saves. |
-| `make_variants.py` | Rebuilds `cad_vertical`, `cad_ang00`–`cad_ang70` and `cad_x80`/`cad_x100` from `cad_chamfer` by editing only the pin coordinates in `geometry.json`. Checked identical to the geometry used in the runs. |
-| `model/` | Self-contained copy of the engine. `computeDesign.m` is patched to accept optional `in.extraSprings` rows `[x y z kx ky kz cx cy cz]` (used for the leaf-spring cases). It is otherwise identical to the main model. |
-| `model/runStudy.m` | Chamfer vs vertical, leaf springs (cases A–F) |
-| `model/runShear.m` | Chamfer vs vertical at shear ratio 0.5 / 0.3 / 0.1 |
-| `model/runAngle.m` | `runAngle(angleDeg, ratio)`: angle sweep at constant vertical stiffness |
-| `model/runLayout.m` | `runLayout(geoName, payload, ratio)`: mount position and payload |
-| `runAll.m` | Runs every case and prints any crash instead of stopping |
-| `logs/` | `angle.log` and `layout.log` from these runs |
-| `tools/measure.py`, `tools/probe.py` | Mesh envelope and component scripts used for the dimension check. Usage: `python3 tools/measure.py <cad folder>` |
-
-To re-run: `python3 make_variants.py`, then in MATLAB `cd` into the study folder and run `runAll`. Separate `matlab -batch` processes per case are more robust than one long session. The variant folders are about 6.4 MB each, so delete them after use.
-
-## Still provisional
-
-The synthetic chirp stands in for the measured 30 mm step-test input. Excitation axes are all set to "all", the 10 mm travel budget is a placeholder, and the gasket and pin densities are unconfirmed. The report prints these as `PROVISIONAL` lines.
-
-## GUI: `IsolatorDesigner`
-
-The left sidebar holds the inputs:
-- excitation table `[f_exc, T, axis]` and added-body table, each with add/remove buttons;
-- criterion, margin, minimum clearance, travel budget, max rotation, shell density and gravity cases;
-- Solve stiffness / Solve damping / Find window checkboxes; with solving off, the fixed axialK, shearK and ζ are used;
-- **CAD model** chooses the live export, the Main reference, the available Option A/B/C study exports or the frozen snapshot. **Browse snapshot...** loads a custom .mat snapshot.
-- **Choose from Fusion history...** opens the shared branch and version graph. Click a saved version, choose **Use this version**, and run the design. The app reuses a verified export or asks Fusion to extract the selected saved state directly into its local analysis cache. Cached versions run with Fusion closed. The report names the historical version and geometry source, and flags draft exports that captured unsaved edits.
-
-The same catalog works from the MATLAB command line. Use `roverCadModels` to list the IDs. The CAD selection sets geometry and mount locations. Configure spring rates, added bodies and other load paths separately. Option C's bow mechanics, for example, use `extraSprings` or `contacts` in the model.
-
-```matlab
-in = defaultInputs;
-in.cadModel = 'b-draft';
-d = Rover_6DOF_STEP(in,false);
-```
-
-For a historical version from the command line, use the Branchboard branch ID and saved version number.
-
-```matlab
-in = defaultInputs;
-in.fusionVersion = struct('branch','raised-mount','number',4);
-d = Rover_6DOF_STEP(in,false);
-```
-
-Use **Refresh from Fusion** in Branchboard to bring in new saves. A first extraction requires the current BranchboardFusion add-in and a saved assembly that meets the engine's geometry rules, including four mount pairs. If Fusion already has a different version of that document open, close its tab before the first extraction.
-
-**Run design** calls `computeDesign` as a background task, so the window stays responsive and **Cancel** works. A run takes about 2–3 min with the damping sweep and the mesh clearance check (about 30 s with `clearanceMethod = 'screen'`).
-
-The right side has a verdict strip (overall lamp, the solved stiffness, ζ and damper c, and six gate lamps) and these tabs:
-
-| Tab | Shows |
-| --- | --- |
-| Transmissibility | T against frequency |
-| Modes | Colour-coded table plus bar plot |
-| Travel & clearance | Bars against their limits |
-| Feasibility | Window number line and the ζ–k design space |
-| Animation | Gravity-case selector with Play/Stop |
-| Report | The full console report |
-
-**Export...** writes the report (.txt), the design (.mat), PNGs of every plot and a vector PDF of the transmissibility plot into a chosen folder (default `exports/`).
-
-To edit the app, open it in App Designer. The engine and plot helpers are plain `.m` files, so model changes need no GUI edits.
+Document IDs, hub links and the cached history are stored in ignored `project-tree/fusion-*.local*` files, so they never reach the public repo.
+
+---
+
+## Design history and key findings
+
+The full chronology and every idea considered are in `STATUS_LOG.md`, sections 4 and 6.
+
+**Concept (≤ 13 Nov).** At about 1 kg per mount, off-the-shelf mounts run at 2–8% of their rated load:
+
+| Mount type | Natural frequency | T at 14 Hz |
+|---|---|---|
+| Elastomer | 13–18 Hz | 2.2–3.2 |
+| Wire rope | 45–63 Hz | about 1.1 |
+| Viscoelastic | 109–154 Hz | about 1 |
+| Coils | 4.4–6.2 Hz | 0.15–0.29 |
+
+Coil spring + damper chosen. Source: `../04 Vibration & Isolators/Isolator Calcs/results.txt`.
+
+**Model and live CAD (26 Nov).**
+- The model was changed to solve for stiffness and damping.
+- Geometry became live from Fusion.
+- Adding the 7B package raised the moving mass from 0.77 to 3.91 kg.
+- Posed-mesh clearance replaced the old screen, which had wrongly failed Mars by treating the vertical rise as closing a fore-aft gap.
+- v8 result: ζ 0.08, 1488 / 1787 N/m per mount, T(14 Hz) 0.252 / 0.300 and gaps of 4.17 / 4.14 mm. Every gate passes.
+
+**v8 against the brief (27 Nov).**
+- Length is 349.6 mm (0.4 mm spare).
+- lc is 50.0, on the limit.
+- Ground clearance is 57.1 mm.
+- Body CG is within ±2 mm in plan and about 84 mm above ground.
+- Failures, all on the chassis or brief side:
+  - **width 274 mm** against ≤ 250. The rear drive-shaft hubs protrude, and the shaft looks duplicated in the STEP.
+  - **steering height 102.3 mm** against ≤ 100;
+  - **core width 144 mm** against the brief's ≥ 160 (GEO-2 says ≤ 150).
+- A full-height 7C payload would make the stack 250.8 mm against ≤ 250, so 7C's ceiling is 149 mm above the lid.
+
+**Rocking study (27 Nov, `studies/2026-11-27_rocking/`).**
+- The pitch/bounce frequency ratio is about x_mount / ρ_y, with ρ_y ≈ 80 mm, so corner mounts put pitch near 10 Hz.
+- Moving the mounts to ±80–100 mm brings 14 Hz pitch T down to 0.20–0.45, with no penalty elsewhere, at either shear ratio and with a payload.
+- Steeper spring angles help only at ≥ 50–70° with 14–21 mm of sag, and fail translation with a realistic coil.
+- Leaf springs parallel to the walls lock the body, giving T ≈ 1.
+- Aiming the spring axes at the CG would need about 82° of lean.
+- Conclusion: keep the 30–40° lean and fix pitch through mount position.
+
+**Raised-mount fork, Option A (28–30 Nov).**
+- The v8 mounts hung 16.2 mm below the crossbar against a 5 mm rule.
+- The fork raises the pins by 11.1 mm and trims the brackets to 4.5 mm.
+- Isolation is unchanged. Clearance falls to 2.10 / 3.32 mm, and the best ζ becomes 0.04.
+- Pitch T is 1.23 / 1.62 at 14 Hz and 6.05 / 3.77 at 10 Hz.
+
+**The corner question (29–30 Nov).**
+- The chamfers give no vibration benefit of their own; the lean does, and works in a pocket too.
+- Square corners still need spring pockets, because there's no room outside the box.
+- The real cost of the chamfers is that they lock the mounts at the worst place for pitch.
+- Adding inboard springs on top makes pitch worse. Moving stiffness inboard at the same total fixes it.
+- A coil doesn't fit in the crossbar tunnel: 11 mm of headroom against ≥ 17 mm needed.
+- That led to Option B (pockets) and Option C (thin bows that fit the tunnel).
+
+**Option B (30 Nov).**
+- Built with 35° pockets at ±107.5 mm.
+- At ζ 0.06 the window is 493–1572 N/m axial, and the stiff end passes all gates.
+- The two −Z pockets clear 7B. The two +Z pockets overlap the valve by 5.84 cm³ and the evaporator by 4.64 cm³.
+- The split-layout screen shows what keeping the +Z chamfers costs in pitch.
+
+**Option C (30 Nov).**
+- Two 140 × 17 × 0.7 mm bows, each sharing the load 50/50 with softened corner springs. `OptionC_PDS.md` holds its 15 requirements.
+- With engine v2's shared preload it passes the model gates.
+- It fixes pitch at 14 Hz only, because the pitch mode drops to about 8 Hz.
+- Its weaknesses:
+  - sideways support is halved;
+  - PTFE friction locks horizontal motion below about 0.035–0.07 g;
+  - the bow clashes with the crossbar shoulder at full drop.
+
+**Engine v2 checks (30 Nov, `studies/2026-11-30_engine_v2/`).**
+- **Stall and crash fixed.** The 72-minute stall and the payload crash came from the triangle-pair search growing with travel, from 3.8k pairs at 2 mm to 6M at 24 mm. The travel cap fixes both.
+- **45° slopes.** Without stops, the fork keeps only 0.30 / 0.52 mm (roll / pitch, Earth). Four 3 mm stops pass every 10°, 20° and 45° case with a 0.707 mm allowance. So stops are needed in every option.
+- **2 kg payload.** With the springs set for the empty box, the payload leaves 0.02 mm of gap. A dedicated design (ζ 0.08, 2975 / 1614 N/m) passes with 1.66 / 4.24 mm.
+- **Option C contacts.** They stay seated through the chirp. A Mars 14 Hz dwell shows the friction effect: T is 1.10 at 0.2 m/s² and 0.14 at 5 m/s².
+- **Linear check.** A linear sine dwell matches the frequency response to better than 10⁻⁶.
+
+---
+
+## Limits of the model, and what would turn it into evidence
+
+1. **Target frequency.** Mars has no margin at 14 Hz, and 9A measured about 12 Hz as the dominant input. Every layout still amplifies pitch somewhere in 10–12 Hz, so whether 7B and 7C care about that band drives the corner decision.
+2. **Sideways stiffness is assumed.** The solved shear ratio is 1.2, and a real coil is nearer 0.5. It matters most for Option C, where the corner coils are the only sideways support.
+3. **The chassis input is synthetic.** The 30 mm obstacle test hasn't been run through the chassis. The engine expects chassis pose and velocity, not acceleration.
+4. **Clearance is nominal rigid geometry.** The allowance input exists, but the real tolerance, thermal and deflection values haven't been set. The full travel envelope isn't swept.
+5. **The window isn't a guarantee.** The feasibility window is a family of designs at one shear ratio and ζ. Robustness needs a sweep around the chosen build. On v8, a +10% stiffness change took Mars T from 0.300 to about 0.34.
+6. **Load paths.** Cables and lines crossing the gap are unmodelled parallel springs. A payload added in MATLAB brings mass and inertia but no clearance geometry. The 40 kg static load path is still a question for the chassis team.
+7. **Damping is a modelling input.** ζ scales the damper coefficients; the real mount ζ must be measured under preload. A ζ of 0.04 gives a lateral peak of about 12× near 6 Hz.
+
+The model has been exercised on the real CAD. Its predictions still need correlating with physical mounts and the rover: measured mount stiffness and damping, a measured chassis input, and a clearance check through the full travel envelope.
+
+---
+
+## Provisional inputs
+
+These are flagged as `PROVISIONAL` in the report:
+- the synthetic chirp, which stands in for the measured step input;
+- excitation axes set to "all";
+- the 10 mm travel budget;
+- the gasket and pin densities;
+- the shell alloy.
+
+---
 
 ## Outstanding tasks
 
-- [x] ~~Earth ↔ Mars sag shift breaks Mars clearance.~~ Resolved 26 Nov 2026 by the posed-mesh clearance check (`meshClearance.m`). The old norm screen subtracted the vertical Mars rise from a fore-aft gap. Measured on the meshes, Mars keeps 4.14 mm minimum at the solved design.
-- [ ] Re-check clearance under the measured chassis input, including the 30 mm obstacle. The limiting gap is fore-aft (−x at the rear of the shell), the direction an obstacle strike loads hardest. The chosen ζ 0.08 is low, and the gap falls to 2.4 mm at ζ 0.02, so the margin depends on the real input and the real damper.
-- [ ] Add a tolerance/thermal allowance to the clearance gate (the mesh check is rigid-body, nominal CAD).
-- [ ] Replace the synthetic chirp with measured crossbeam (input-side) acceleration from our own step/drive test. The 9A report has no input-side data.
-- [ ] Assign excitation axes and confirm frequencies. 9A measured about 12 Hz dominant, 9.3 Hz obstacle, 18.9 Hz reverse. Decide whether the 0.30 target belongs at 14 Hz or about 12 Hz.
-- [ ] Confirm the travel budget (10 mm placeholder), gasket density, seat/pin material and shell alloy from the BOM.
-- [ ] Set the lid, wedge, chamfer plates and doublers to aluminium in Fusion, or re-run with the steel mass if steel is intended.
-- [ ] Tell 7C their payload height ceiling is 149 mm above the lid (stack is 0.8 mm over with hp = 150).
-- [ ] Ask Christoph about the chassis width (274 mm, possible duplicated drive shaft), the track height (102.3 mm against hs ≤ 100) and the core width (144 mm against w ≥ 160).
-- [ ] Add the chassis mass and CG to the export to close ROV-1 mass and the full-rover ROV-10 checks.
-- [ ] Specify and test a damper that delivers the solved ζ, then feed the measured ζ back with `solveDamping = false` to verify.
-- [ ] Move the mounts inboard to x ≈ ±80–100 mm. Check the fit against the chassis in Fusion, then re-export and re-solve. Tell the PM first, because the chamfered corners currently carry the mounts and the corner dimensioning depends on it.
-- [ ] Fix the `meshClearance>candidatePairs` vertcat crash (line 227). It throws at large motions: v8 + 2 kg payload, ±100/±80 mm + payload at shear ratio 0.5, 70° lean at ratio 0.5.
-- [ ] Measure the coil's sideways (shear) stiffness to replace the assumed shear ratio.
-- [ ] Check the coil's solid length against the about 13 mm Earth static compression with the 2 kg payload, or add preload.
+**Decisions (supergroup and 7B/7C)**
+- [ ] Choose corner layout A, B or C. C only with a bench test of one bow.
+- [ ] Agree with 7B which +Z parts can move for Option B, or build the split layout in CAD and check its fit and clearance.
+- [ ] Get the 7C payload's mass, CG, inertia and lid footprint, and whether the payload is rigid. Confirm the 149 mm height ceiling.
+- [ ] Ask the chassis team about the width (274 mm), track height (102.3 mm), core width (144 mm) and the 40 kg load path.
+- [ ] Agree which frequency band matters (12 vs 14 Hz) and assign excitation axes.
+
+**7A design**
+- [ ] Specify the spring (1.0 mm wire, 2 active coils), check its solid length against the payload case, and design a damper that delivers the solved ζ.
+- [ ] Measure a real coil's shear stiffness and damping, and feed them back with `solveDamping = false`.
+- [ ] Design travel stops for the 45° slope case (3 mm stops pass in the model).
+- [ ] Set the lid, wedge, chamfer plates and doublers to aluminium in Fusion and re-export.
+- [ ] Option C, if kept: choose a bow length (140 vs 98 mm), a rolling crest contact, run at shear ratio 0.5 and with the payload, and reconcile the PDS.
+- [ ] Decide whether to save the Option B and C working drafts in Fusion.
+
+**Model and verification**
+- [ ] Replace the synthetic chirp with measured crossbeam motion from a step or drive test.
+- [ ] Set real clearance allowances and sweep the full travel envelope.
+- [ ] Re-run the chosen layout with the payload envelope in the CAD, not just its mass.
+- [x] ~~Earth ↔ Mars sag shift breaks Mars clearance.~~ Fixed 26 Nov by the posed-mesh check.
+- [x] ~~`meshClearance` stall and vertcat crash at large motion.~~ Fixed 30 Nov by the travel cap.
+- [x] ~~`extraSprings` only in the rocking-study engine copy.~~ Merged into the main engine 30 Nov.
+
+---
+
+## Workflow notes
+
+- **Long solves.** Run them headless with `matlab -batch` from the study folder, and give the runner a log path. For example, from `studies/2026-11-28_raised_mount/`, run `runForkStaged('cad_optb','logs/optb_staged.log')`.
+- **MATLAB path.** Check `which computeDesign -all` before a study. The rocking study keeps a historical engine copy in `studies/2026-11-27_rocking/model/` that can shadow the main one.
+- **Compliant parts.** Name compliant parts `IF_*` in Fusion so the rigid clearance check ignores them. Otherwise they read as a 0 mm gap.
+- **More traps.** Further Fusion scripting traps are in `STATUS_LOG.md` section 10 and the handover file.
