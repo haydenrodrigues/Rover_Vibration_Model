@@ -12,6 +12,18 @@ d  = computeDesign(in);               % engine only: no printing, no figures
 IsolatorDesigner                      % GUI (App Designer)
 ```
 
+## Rover Branchboard
+
+On macOS, double-click **Rover Branchboard.app** in Finder. Keep the app beside the `project-tree` folder. It starts the local server and opens your default browser. Double-click again to reopen the same checkout. If startup fails, the launcher opens its log in TextEdit.
+
+Branchboard requires Python 3.10+ and Git. You can also run `python3 project-tree/server.py` and open [Branchboard](http://127.0.0.1:8765). Use `--port` to choose a different port.
+
+- **Design tree** traces the Fusion layouts and MATLAB studies from left to right. Scroll inside the graph or use **Earlier** and **Later** to pan across the columns. Each record has CAD provenance, model results, parameters, source files and a next check. **Preview CAD** rotates the exported moving assembly mesh when a mesh is available. You can edit a record or use **New fork** to start one under the selected design. Edits write a reviewable `project-tree/design-overrides.json` in the checkout. Stage and commit that file to share the design updates. **Export design records** saves a JSON copy, and the shared starting data are in [branches.js](project-tree/branches.js).
+- **CAD history** shows one connected row per design in the same scrollable graph. Solid fork lines connect known source versions, including Option A v4 to B v1 and C v1. Dashed lines show project lineage when the exact Fusion copy point is unavailable. Select a saved version for its notes, test exports and Fusion shortcut. **Refresh from Fusion** updates the locally cached history from the running add-in.
+- **Open in Fusion** opens or activates the linked cloud document with the BranchboardFusion add-in running. **Fusion web** opens the Autodesk hub page. Cloud document IDs and links are stored in the local ignored `project-tree/fusion-links.local.json`. The CAD baseline in each record identifies the export used in its analysis. See [Fusion link setup](fusion_link/README.md#open-fusion-cloud-designs-from-branchboard).
+- **Git workspace** shows the actual checkout, changed and staged files, local branches and recent commits. It supports creating or switching branches, staging or unstaging files, committing, merging, fetching, fast-forward pulling, and pushing to configured remotes. The GitHub fork action uses an authenticated GitHub CLI and creates the hosted fork without cloning it or changing your remotes.
+- A design record can link to a local Git branch. Fusion versions and unsaved CAD are managed in Fusion. Resolve Git conflicts in your editor, then return to stage and commit the resolutions. The server listens only on the local loopback address.
+
 ## Executive summary (27 Nov 2026)
 
 **Bottom line.** We are using coil spring + damper isolators, which is the right concept. The v8 design passes every model check on Earth and Mars. The one real weakness is pitch rocking, and it is fixed by moving the four mounts inboard from x ±134 mm to about ±80–100 mm. That move changes the chopped-corner geometry, so **the corners should not be dimensioned yet**. Everything else the super group needs can go ahead now.
@@ -485,7 +497,26 @@ The left sidebar holds the inputs:
 - excitation table `[f_exc, T, axis]` and added-body table, each with add/remove buttons;
 - criterion, margin, minimum clearance, travel budget, max rotation, shell density and gravity cases;
 - Solve stiffness / Solve damping / Find window checkboxes; with solving off, the fixed axialK, shearK and ζ are used;
-- Load geometry (.mat snapshot).
+- **CAD model** chooses the live export, the Main reference, the available Option A/B/C study exports or the frozen snapshot. **Browse snapshot...** loads a custom .mat snapshot.
+- **Choose from Fusion history...** opens the shared branch and version graph. Click a saved version, choose **Use this version**, and run the design. The app reuses a verified export or asks Fusion to extract the selected saved state directly into its local analysis cache. Cached versions run with Fusion closed. The report names the historical version and geometry source, and flags draft exports that captured unsaved edits.
+
+The same catalog works from the MATLAB command line. Use `roverCadModels` to list the IDs. The CAD selection sets geometry and mount locations. Configure spring rates, added bodies and other load paths separately. Option C's bow mechanics, for example, use `extraSprings` or `contacts` in the model.
+
+```matlab
+in = defaultInputs;
+in.cadModel = 'b-draft';
+d = Rover_6DOF_STEP(in,false);
+```
+
+For a historical version from the command line, use the Branchboard branch ID and saved version number.
+
+```matlab
+in = defaultInputs;
+in.fusionVersion = struct('branch','raised-mount','number',4);
+d = Rover_6DOF_STEP(in,false);
+```
+
+Use **Refresh from Fusion** in Branchboard to bring in new saves. A first extraction requires the current BranchboardFusion add-in and a saved assembly that meets the engine's geometry rules, including four mount pairs. If Fusion already has a different version of that document open, close its tab before the first extraction.
 
 **Run design** calls `computeDesign` as a background task, so the window stays responsive and **Cancel** works. A run takes about 2–3 min with the damping sweep and the mesh clearance check (about 30 s with `clearanceMethod = 'screen'`).
 

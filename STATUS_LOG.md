@@ -4,25 +4,26 @@
 
 **How to keep it current.** Append a dated entry to *Session log* at the end of each session, and update *Current state* and the *Idea register* in place. Keep the numbers here in step with the logs; when a number changes, say which run produced it.
 
-Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, split-layout screen and updated supergroup material).
+Last updated: **30 Nov 2026, evening** (Option B and engine v2 verification, split-layout screen, updated supergroup material, and Branchboard CAD links, history and MATLAB model selection).
 
 ---
 
 ## 1. Current state (30 Nov 2026)
 
 ### What exists
-- **Fusion design under study:** *7A Integration 01 - FORK raised mounts (crossbar limit)*. Now saved at **version 4**, which includes the bracket trim (it was saved outside these sessions):
+- **Fusion design under study:** *7A Integration 01 - A - Raised Mounts*. The cloud document is at **v5**. The trim was present in v4, and Branchboard's MATLAB evidence still uses the recorded v2 export:
   - user parameter `brk_bot_Y = 34.32 mm - 4.5 mm`;
   - in each `ISO_Z*` component, a hidden `ISO_*_Bracket_Trim_Plane`, an `ISO_*_Bracket_Trim_Split` and a remove feature, grouped in the timeline as *Lower brackets: trim underside to crossbar -5 mm limit*;
   - bracket undersides at Fusion Y 29.82 mm (4.50 mm below the crossbar underside).
-  - A failed Option C script attempt in this document was rolled back. Fusion still flags it modified, but its content equals v4. Close it without saving.
+  - The earlier Option C script attempt on this fork was rolled back.
   - **Do not save any Fusion document unless Hayden says so** (standing instruction).
-- **Option C fork:** *7A Integration 01 - FORK Option C (sliding bow leaves)*, a copy of the raised-mount fork v4 (v1 in the hub). It holds the Option C build, which is **unsaved**:
+- **Option C fork:** *7A Integration 01 - C - Sliding Bow Springs*, a copy of the raised-mount fork v4. The cloud document is at **v2**. The analysis used an export of the v1 working draft:
   - component `OPTION_C_BOWS` under `BOX_MOVING`, in one timeline group;
   - two bow strips, four end clips and two crest contacts, driven by `optc_*` user parameters (see section 2);
   - a section analysis, *OPTC section through ZP bow*. The bows are boxed in by the tunnel roof, crossbar and tracks, so they can't be seen without it.
-- **Option B fork.** *7A Integration 01 - FORK Option B (inboard pockets)* was built and exported with unsaved edits in its own fork. It has 35° mounts at ±107.5 mm fore-aft and retains the rear axle-bolt reliefs. The fixed brackets bolt to the crossbar end faces. The CAD and export details are in [the Option B handover](HANDOVER_2026-11-30_optionB_engine_v2.md).
-- **Original design:** *7A Base Unit with 7B Thermal Package – Integration 01*. v8 (26 Nov 17:22) is the reference export; v9 exports are invalid (see history).
+- **Option B fork.** *7A Integration 01 - B - Inboard Spring Pockets* is at **v2** in the cloud. The analysis used an export of the v1 working draft, with 35° mounts at ±107.5 mm fore-aft, rear axle-bolt reliefs and fixed brackets at the crossbar end faces. The CAD and export details are in [the Option B handover](HANDOVER_2026-11-30_optionB_engine_v2.md).
+- **Original design:** *7A Integration 01 - Main - 7B Thermal Package*. The cloud document is at **v9**. The analysis reference is the v8 export (26 Nov 17:22) because the v9 exports were invalid (see history).
+- **Branchboard CAD links.** The four cloud documents keep their original lineage IDs and version numbers after renaming. The Branchboard link opens the cloud document. Fusion may show the original name on a document tab even when the cloud document has the new name. The CAD baseline and mesh preview identify the export used in the analysis. The asymmetric layout and 2 kg payload study have no standalone Fusion documents.
 - **Supergroup material** (in `studies/2026-11-28_raised_mount/`):
   - `supergroup_evaluation.html` is the master. It carries the verified comparisons for A, B and C, the 7B fit findings, the split-layout screen and the separate 2 kg payload result.
   - `7A_Isolation_Supergroup_Deck.pptx` has 18 slides with speaker notes. The 14 Hz pitch chart uses the raised-mount fork as A and compares it with the built B and C studies. The appendix retains the original Integration 01 comparison.
@@ -613,3 +614,15 @@ The chat was compacted three times: 29 Nov 16:19 (by Hayden), 29 Nov 19:47 and 3
 - Wrote `studies/2026-11-28_raised_mount/OptionC_PDS.md` in the 7A PDS v2 table style: 15 requirements (C-1 … C-15), each tracing to a parent line, with predicted values and verification.
 - New finding: REQ-ROV-10 (45° stability) means the box sways past the 4.1 mm gap in every option, so stops are needed (risk 7).
 - Requirements currently failing or open: C-4 friction (fails with PTFE), C-5/C-6 sway, C-7 Mars lift-off, C-12 sealing, C-15 payload.
+
+**33. 30 Nov: standardized Fusion names and added CAD opening to Branchboard**
+- Renamed Main and the A, B and C forks in Fusion. Verified the four names, document IDs and versions after restarting Fusion.
+- Installed the Branchboard Fusion add-in and verified that **Open in Fusion** opened Option B v2. The original tab title remained visible in Fusion.
+
+**34. 30 Nov: connected CAD history and added model selection to Isolator Designer**
+- Branchboard fetched 18 saved versions across Main and Options A, B and C. The graph marks the verified A v4 copy points into B v1 and C v1 and the local exports available for analysis. Option B v1 opened from the graph.
+- MATLAB loaded all seven catalog entries. Engine runs exercised Main v8 and the B and C exports. Two quick forward runs through the app selector confirmed that the Option B and C exports reached the solver and were named in the report.
+
+**1 Dec follow-up.** Fusion showed a required update prompt during the final cloud recheck. Branchboard retained all 18 previously fetched versions in its local cache. The CAD selector runs from the local geometry exports.
+
+**1 Dec.** Isolator Designer now reads the same Fusion branch graph and saved revision IDs as Branchboard. A history selection uses a verified export or asks the running Fusion add-in to extract and cache the saved assembly directly. The catalog, live export and snapshot choices are still available in the same app. Verified first extraction and cache reuse for Option A v4 and Option B v2. A run from the graph selected A v4 and a subsequent run from the catalog used the B working draft. Branchboard refreshed all 18 revision IDs after the earlier Fusion update prompt.
