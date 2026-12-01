@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "138c7b36-12ed-4f56-ace1-c63fd1086e17",
+  "author": "Rover engineering",
+  "description": {"": "Open the Fusion cloud document linked to a Branchboard design"},
+  "version": "1.0.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

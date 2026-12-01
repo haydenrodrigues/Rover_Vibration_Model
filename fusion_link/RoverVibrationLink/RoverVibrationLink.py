@@ -40,11 +40,18 @@ def _log(msg):
         pass
 
 
+def _is_historical(doc):
+    data = doc.dataFile if doc else None
+    return data is not None and data.versionNumber < data.latestVersionNumber
+
+
 def _is_target(doc, cfg):
     if doc is None or doc.objectType != adsk.fusion.FusionDocument.classType():
         return False
+    if not doc.isVisible or _is_historical(doc):
+        return False
     name = cfg.get('document') or ''
-    return doc.name == name if name else True
+    return doc.name in (name, *cfg.get('documentAliases', [])) if name else True
 
 
 def _references(doc, other):
@@ -69,6 +76,8 @@ def _export(doc, reason):
 
 
 def _on_saved_or_opened(doc, reason):
+    if reason == 'open' and (not doc.isVisible or _is_historical(doc)):
+        return
     cfg = _config()
     app = adsk.core.Application.get()
     for target in list(app.documents):

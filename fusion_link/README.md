@@ -19,7 +19,7 @@ edit CAD in Fusion ──save──▶ add-in re-extracts geometry (~3 s) ──
 | --- | --- |
 | Save the linked assembly (`link_config.json` → `document`) | Export |
 | Save a document it references (e.g. the `BASE UNIT ASSEMBLY STEP 242` xref holding the 7A enclosure) | Out-of-date references are refreshed in the linked assembly, then export |
-| Open the linked assembly, or start the add-in with it open | Export |
+| Open the latest linked assembly, or start the add-in with it open | Export |
 | **Utilities → Add-Ins → Export to MATLAB vibration model** | Export now, including unsaved edits (the report flags these) |
 
 Messages go to the Text Commands palette (**View → Show Text Commands**).
@@ -51,3 +51,16 @@ cad = loadCadGeometry('cad_live');                        % inspect what was exp
 ```
 
 If `cad_live/` is empty, `computeDesign` warns and falls back to the snapshot. The report's first lines name the geometry source, the Fusion version number and the export time.
+## Open Fusion cloud designs from Branchboard
+
+In Fusion, open **Utilities → Add-Ins → Scripts and Add-Ins**, then use **Script or add-in from device** to select the `BranchboardFusion` folder in this checkout. Run the add-in and leave **Run on Startup** enabled. This add-in opens linked cloud documents when you click **Open in Fusion** in Branchboard.
+
+The local file `project-tree/fusion-links.local.json` maps Branchboard IDs to Fusion lineage IDs, document names, cloud versions and Autodesk hub URLs. Keep this file local. Branchboard uses `Fusion web` when you want to view the document in the hub. The MATLAB geometry preview continues to use the analysis export.
+
+Use **CAD history → Refresh from Fusion** to fetch saved versions, dates and notes. The ignored `project-tree/fusion-history.local.json` cache keeps the last history available while Fusion is closed. To switch versions of a document already open in Fusion, close its tab before opening the other version from Branchboard. Opening an older saved version skips the automatic live export.
+
+## Analyse a saved Fusion version in MATLAB
+
+In Isolator Designer, choose **Choose from Fusion history...** and select a node from the shared Branchboard graph. The first run of an uncached version opens the selected cloud state in Fusion and directly extracts mass properties, pins and meshes using the same extractor as the live link. It verifies the saved version and recorded assembly references. The result is stored under the ignored `project-tree/fusion-analysis.local/` folder and reused on subsequent runs. Main v8 and Option A v2 already have verified exports in this checkout. The Option B and C working-draft exports are available in **CAD model**.
+
+A different open version of the same document can block a first extraction. Close its tab in Fusion and retry. Automatic live exports skip the analysis document, and the extraction leaves cloud save history untouched.

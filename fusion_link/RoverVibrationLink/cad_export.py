@@ -274,7 +274,7 @@ def _write_mesh(path, verts, faces):
         array('i', faces).tofile(f)
 
 
-def export(doc, export_dir, log=print):
+def export(doc, export_dir, log=print, source_extra=None):
     t0 = time.time()
     design = adsk.fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
     app = adsk.core.Application.get()
@@ -335,6 +335,8 @@ def export(doc, export_dir, log=print):
         meshes=dict(moving='moving_mesh.bin', fixed='fixed_mesh.bin', fixedRemeshed=remeshed,
                     movingBoxVertices=n_box_vertices),
         exportSeconds=None)
+    if source_extra:
+        meta['source'].update(source_extra)
     meta['exportSeconds'] = round(time.time() - t0, 1)
     tmp = meta_path + '.tmp'
     with open(tmp, 'w') as fh:

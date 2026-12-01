@@ -1,5 +1,6 @@
 {
-  "document": "7A Base Unit with 7B Thermal Package - Integration 01",
+  "document": "7A Integration 01 - Main - 7B Thermal Package",
+  "documentAliases": ["7A Base Unit with 7B Thermal Package - Integration 01"],
   "exportDir": "../../cad_live",
   "autoUpdateReferences": true
 }
