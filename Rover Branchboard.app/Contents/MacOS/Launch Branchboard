@@ -1,0 +1,69 @@
+#!/bin/bash
+# Finder starts apps with a minimal PATH.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+log_dir="$HOME/Library/Logs/Rover Branchboard"
+mkdir -p "$log_dir" || exit 1
+log_file="$log_dir/launcher.log"
+server_log="$log_dir/server.log"
+
+fail() {
+    printf '%s\n' "$1" >> "$log_file"
+    /usr/bin/open -a TextEdit "$log_file"
+    exit 1
+}
+
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)" || fail "Could not locate the Branchboard launcher."
+repo_dir="$(cd -- "$script_dir/../../.." && pwd -P)" || fail "Could not locate the rover checkout."
+server="$repo_dir/project-tree/server.py"
+[[ -f "$server" ]] || fail "Keep Rover Branchboard.app in the Rover_Vibration_Model folder beside project-tree."
+
+workspace_id="$(printf '%s' "$repo_dir" | /usr/bin/shasum -a 256 | /usr/bin/awk '{print $1}')" || fail "Could not identify the rover checkout."
+
+serves_checkout() {
+    /usr/bin/curl --noproxy '*' -fsS --max-time 1 "http://127.0.0.1:$1/api/health" 2>/dev/null |
+        /usr/bin/grep -Fq "\"workspace\": \"$workspace_id\""
+}
+
+open_branchboard() {
+    /usr/bin/open "http://127.0.0.1:$1" || fail "Branchboard is running at http://127.0.0.1:$1. Open that address in your browser."
+    exit 0
+}
+
+for port in {8765..8785}; do
+    if serves_checkout "$port"; then
+        open_branchboard "$port"
+    fi
+done
+
+python=""
+for candidate in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+    if [[ -x "$candidate" ]] && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+        python="$candidate"
+        break
+    fi
+done
+[[ -n "$python" ]] || fail "Branchboard needs Python 3.10 or later. Install it, then reopen Rover Branchboard.app."
+
+for port in {8765..8785}; do
+    if /usr/bin/nc -z -G 1 127.0.0.1 "$port" >/dev/null 2>&1; then
+        continue
+    fi
+    /usr/bin/nohup "$python" -u "$server" --port "$port" --repo "$repo_dir" </dev/null >>"$server_log" 2>&1 &
+    pid=$!
+    for attempt in {1..50}; do
+        if serves_checkout "$port"; then
+            open_branchboard "$port"
+        fi
+        kill -0 "$pid" 2>/dev/null || break
+        /bin/sleep 0.1
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        fail "Branchboard did not become ready. See $server_log for details."
+    fi
+    if ! /usr/bin/nc -z -G 1 127.0.0.1 "$port" >/dev/null 2>&1; then
+        fail "Branchboard could not start. See $server_log for details."
+    fi
+done
+
+fail "No local Branchboard port was available. See $server_log for details."

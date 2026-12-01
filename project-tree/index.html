@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Rover Branchboard</title>
+  <meta name="description" content="7A rover design branches, analysis, and Git workspace.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="./"><span class="brand-icon" data-icon="branch"></span><span>Branchboard<small>ROVER ENGINEERING</small></span></a>
+    <div class="worktree"><span data-icon="git"></span><span id="worktree">Checking Git…</span></div>
+    <div class="mast-actions"><button class="button" id="sync" title="Refresh Git status"><span data-icon="refresh"></span><span>Refresh</span></button><button class="button primary" id="new-fork"><span data-icon="branch"></span>New fork</button></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Project navigation">
+      <div class="sidebar-main">
+        <div class="project"><span class="project-tile">7A</span><div><strong>Rover isolation</strong><small>Integration 01</small></div></div>
+        <div class="side-label">Workspace</div>
+        <nav class="navigation" aria-label="Workspace views">
+          <button data-view="tree" aria-current="page"><span data-icon="branch"></span>Design tree</button>
+          <button data-view="compare"><span data-icon="layers"></span>Compare layouts</button>
+          <button data-view="git"><span data-icon="git"></span>Git workspace<span class="nav-count" id="change-count" hidden></span></button>
+        </nav>
+        <div class="side-label">Design branches</div>
+        <nav class="branch-nav" id="branch-nav" aria-label="Design branches"></nav>
+      </div>
+      <div class="references">
+        <div class="side-label">Project files</div>
+        <div id="project-links"></div>
+        <button id="export"><span data-icon="download"></span>Export design records</button>
+      </div>
+    </aside>
+    <main class="content" id="main">
+      <section class="page" id="tree-view" aria-label="Design tree">
+        <div class="page-heading">
+          <div><div class="breadcrumb"><span>Rover isolation</span><span> / </span>Workspace</div><h1>Design tree</h1><p>Trace the CAD forks, compare runs, and see what each layout needs next.</p></div>
+          <button class="button compare-link" data-view="compare"><span data-icon="layers"></span>Compare layouts</button>
+        </div>
+        <div class="workspace">
+          <section class="panel tree-panel" aria-label="Branch lineage">
+            <div class="panel-heading"><div><h2 id="lineage-heading">Branch lineage</h2><small id="branch-count"></small></div><div class="graph-actions"><button class="button" id="graph-mode" aria-pressed="false">CAD history</button><button class="button" id="refresh-fusion" hidden>Refresh from Fusion</button><label class="search"><span data-icon="search"></span><input id="branch-search" type="search" placeholder="Find a branch…" aria-label="Find a branch"></label></div></div>
+            <div class="tree-scroll" id="branch-graph" role="region" aria-label="Scrollable branch graph" tabindex="0"></div>
+            <div class="tree-footer"><span id="graph-note">Parents on the left, forks on the right</span><div class="tree-controls"><button class="button" id="graph-back" aria-label="Scroll to earlier branches">Earlier</button><button class="button" id="graph-next" aria-label="Scroll to later branches">Later</button></div></div>
+          </section>
+          <aside class="panel inspector" id="inspector" aria-label="Selected branch details"></aside>
+        </div>
+      </section>
+      <section class="page" id="compare-view" aria-label="Compare layouts" hidden></section>
+      <section class="page" id="git-view" aria-label="Git workspace" hidden></section>
+    </main>
+  </div>
+  <dialog id="editor">
+    <form id="editor-form">
+      <div class="dialog-heading"><div><h2 id="editor-title">New fork</h2><p id="editor-help">Record a design fork and optionally create a local Git branch.</p></div><button type="button" class="button icon-button" data-close="editor" aria-label="Close"><span data-icon="close"></span></button></div>
+      <div class="form-grid">
+        <label>Name<input name="name" required maxlength="80" placeholder="e.g. Revised +Z pockets"></label>
+        <label>Branch type<input name="type" maxlength="32" placeholder="e.g. Option B variant"></label>
+        <label>Parent<select name="parent"></select></label>
+        <label>Status<select name="status"></select></label>
+        <label class="wide">CAD / Fusion version<input name="cad" maxlength="120" placeholder="e.g. Fusion v1 · fit check pending"></label>
+        <label class="wide">Summary<textarea name="summary" rows="2" maxlength="500"></textarea></label>
+        <label class="wide">Next check or decision<textarea name="next" rows="2" maxlength="500"></textarea></label>
+      </div>
+      <details class="form-details"><summary>Analysis, parameters, and references</summary><div class="form-grid">
+        <div class="wide field-help">Enter an Earth / Mars pair, such as 0.54 / 0.65. Leave empty when there is no result.</div>
+        <label>Pitch · 14 Hz<input name="pitch14" maxlength="64"></label><label>Pitch · 12 Hz<input name="pitch12" maxlength="64"></label>
+        <label>Translation · 14 Hz<input name="translation" maxlength="64"></label><label>Clearance · mm<input name="gap" maxlength="64"></label>
+        <label class="wide">Design parameters <small>One per line, as label = value</small><textarea name="parameters" rows="3" maxlength="2000"></textarea></label>
+        <label class="wide">References <small>One per line, as label = repository path or HTTPS URL</small><textarea name="links" rows="3" maxlength="2000"></textarea></label>
+      </div></details>
+      <div class="form-grid git-form">
+        <label class="wide check"><input type="checkbox" name="createGit">Create a local Git branch</label>
+        <label>Git branch<input name="ref" maxlength="120" placeholder="Optional"></label>
+        <label>Start Git branch from<select name="base"></select></label>
+      </div>
+      <p class="form-error" id="editor-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button" data-close="editor">Cancel</button><button type="submit" class="button primary" id="save-editor">Create fork</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm">
+    <form method="dialog"><div class="dialog-heading"><div><h2 id="confirm-title"></h2><p id="confirm-body"></p></div></div><div class="dialog-actions"><button class="button" value="cancel">Cancel</button><button class="button primary" value="confirm" id="confirm-action"></button></div></form>
+  </dialog>
+  <dialog id="diff">
+    <div class="dialog-heading"><h2 id="diff-title">File diff</h2><button class="button icon-button" data-close="diff" aria-label="Close diff"><span data-icon="close"></span></button></div>
+    <pre id="diff-output"></pre>
+  </dialog>
+  <dialog id="cad-preview">
+    <div class="dialog-heading"><div><h2 id="cad-title">Exported CAD mesh</h2><p id="cad-caption">Moving assembly mesh from the Fusion export</p></div><button class="button icon-button" data-close="cad-preview" aria-label="Close CAD preview"><span data-icon="close"></span></button></div>
+    <canvas id="mesh-view" tabindex="0" aria-label="Moving assembly mesh. Use the arrow keys to rotate."></canvas>
+    <div class="view-tools"><span id="mesh-status" role="status">Drag to rotate the model</span><button type="button" class="button" data-rotate="left">Rotate left</button><button type="button" class="button" data-rotate="right">Rotate right</button><button type="button" class="button" data-rotate="reset">Reset</button></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

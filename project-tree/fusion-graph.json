@@ -1,0 +1,6 @@
+[
+  {"branch":"integration","label":"Main","parent":"","parentVersion":0},
+  {"branch":"raised-mount","label":"Option A","parent":"integration","parentVersion":0},
+  {"branch":"option-b","label":"Option B","parent":"raised-mount","parentVersion":4},
+  {"branch":"option-c","label":"Option C","parent":"raised-mount","parentVersion":4}
+]

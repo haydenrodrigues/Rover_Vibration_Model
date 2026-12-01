@@ -1,2 +1,5 @@
 .DS_Store
 *.backup
+/project-tree/fusion-*.local*
+/fusion_link/BranchboardFusion/.vscode/
+/fusion_link/BranchboardFusion/__pycache__/
