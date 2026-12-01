@@ -4,9 +4,19 @@ in = d.inputs;
 axisNames = {'all','x','y','z','rx','ry','rz'};
 fprintf('\n===== 7A isolator design =====\n');
 src = d.cad.source;
+if isfield(src,'model') && ~isempty(src.model)
+    fprintf('CAD model: %s\n',src.model);
+end
+if isfield(src,'history')
+    h = src.history;
+    fprintf('Fusion history: %s v%d (%s)\n',h.document,h.number,h.source);
+end
 if strcmp(src.type,'fusion')
-    fprintf('Geometry: LIVE Fusion "%s" v%d, exported %s (%d moving parts)\n',src.document,src.version, ...
+    fprintf('Geometry: Fusion export "%s" v%d, exported %s (%d moving parts)\n',src.document,src.version, ...
         src.exportedAt,numel(d.cad.partVolume));
+    if src.isModified
+        fprintf('  export includes unsaved edits based on v%d\n',src.version);
+    end
     if ~isempty(src.attachedAssemblies)
         fprintf('  rigidly joined to the box: %s\n',strjoin(src.attachedAssemblies,', '));
     end

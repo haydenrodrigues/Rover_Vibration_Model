@@ -1,0 +1,9 @@
+[
+  {"id":"live","label":"Live Fusion export","path":"cad_live","branch":"integration","version":0,"draft":false},
+  {"id":"main-v8","label":"Main · v8 reference","path":"studies/2026-11-28_raised_mount/cad_v8","branch":"integration","version":8,"draft":false},
+  {"id":"a-draft","label":"Option A · v1 working draft","path":"studies/2026-11-28_raised_mount/cad_fork","branch":"raised-mount","version":1,"draft":true},
+  {"id":"a-v2","label":"Option A · v2 analysis export","path":"studies/2026-11-28_raised_mount/cad_fork_iso","branch":"raised-mount","version":2,"draft":false},
+  {"id":"b-draft","label":"Option B · v1 working draft","path":"studies/2026-11-28_raised_mount/cad_optb","branch":"option-b","version":1,"draft":true},
+  {"id":"c-draft","label":"Option C · v1 working draft","path":"studies/2026-11-28_raised_mount/cad_optc","branch":"option-c","version":1,"draft":true},
+  {"id":"snapshot","label":"Frozen MATLAB snapshot","path":"Rover_STEP_geometry.mat","branch":"","version":0,"draft":false}
+]

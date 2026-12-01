@@ -30,7 +30,26 @@ if nargin < 1 || isempty(in), in = struct(); end
 defaults = defaultInputs;
 in = mergeStruct(defaults,in);
 say(in,'loading geometry');
-cad = loadGeometry(in);
+history = [];
+if ~isempty(in.fusionVersion)
+    assert(strlength(in.cadModel) == 0,'Select either fusionVersion or cadModel for this run.');
+    [in.geometryFile,history] = roverFusionVersion(in.fusionVersion,in.progressFcn);
+elseif strlength(in.cadModel) > 0
+    models = roverCadModels();
+    model = models(strcmp({models.id},in.cadModel));
+    assert(isscalar(model),'Unknown CAD model "%s". See roverCadModels.',in.cadModel);
+    assert(model.available,'The selected CAD export "%s" is incomplete: %s.',model.label,model.path);
+    in.geometryFile = model.path;
+end
+if isempty(history)
+    cad = loadGeometry(in);
+else
+    cad = loadCadGeometry(in.geometryFile,in.includeAttached);
+    assert(isequal(cad.source.version,history.number) && ~cad.source.isModified, ...
+        'The analysis geometry no longer matches the selected saved Fusion version.');
+    cad.source.history = history;
+end
+cad.source.model = char(in.cadModel);
 added = in.addedBodies;
 if isempty(added), added = zeros(0,7); end
 assert(isnumeric(added) && size(added,2)==7 && all(isfinite(added(:))) && ...

@@ -10,6 +10,8 @@ here = fileparts(mfilename('fullpath'));
 % assembly to cad_live/ every time it is saved (see fusion_link/README.md).
 % Point this at a .mat to use a frozen snapshot instead.
 in.geometryFile = fullfile(here,'cad_live');
+in.fusionVersion = [];        % or struct('branch','option-b','number',2) from roverFusionHistory
+in.cadModel = '';              % optional catalog ID from roverCadModels; takes precedence over geometryFile
 in.snapshotFile = fullfile(here,'Rover_STEP_geometry.mat');  % fallback if cad_live/ is empty
 in.includeAttached = true;    % include assemblies rigidly joined to BOX_MOVING in Fusion (7B package)
 
